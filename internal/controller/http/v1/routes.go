@@ -22,6 +22,7 @@ func MapRoutes(router *gin.Engine,
 	statisticsHandler *StatisticsHandler,
 	productImageHandler *ProductImageHandler,
 	orderHandler *OrderHandler,
+	orderImageHandler *OrderImageHandler,
 	authMiddleware *middleware.AuthMiddleware,
 ) {
 	// Apply CORS middleware to all routes
@@ -106,6 +107,10 @@ func MapRoutes(router *gin.Engine,
 			orders.GET("/:orderId", authMiddleware.VerifyAccessToken, orderHandler.GetOneOrder)
 			orders.PUT("/:orderId", authMiddleware.VerifyAccessToken, orderHandler.Update)
 			orders.GET("", authMiddleware.VerifyAccessToken, orderHandler.GetAll)
+
+			// Order images endpoints
+			orders.POST("/:orderId/images/upload-url", authMiddleware.VerifyAccessToken, orderImageHandler.GenerateSignedUploadURL)
+			orders.DELETE("/:orderId/images/:imageId", authMiddleware.VerifyAccessToken, orderImageHandler.DeleteImage)
 		}
 	}
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))

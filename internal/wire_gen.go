@@ -67,7 +67,9 @@ func InitializeContainer(db database.Db) *controller.ApiContainer {
 	orderImageRepository := repositoryimplement.NewOrderImageRepository(db)
 	orderService := serviceimplement.NewOrderService(orderRepository, inventoryRepository, inventoryHistoryRepository, orderItemRepository, productRepository, productBomRepository, unitOfWork, userRepository, orderImageRepository, s3Service, customerRepository, unitOfMeasureRepository)
 	orderHandler := v1.NewOrderHandler(orderService)
-	server := http.NewServer(healthHandler, helloWorldHandler, authMiddleware, userHandler, productHandler, productBomHandler, productCategoryHandler, unitOfMeasureHandler, inventoryHandler, inventoryHistoryHandler, inventoryReceiptHandler, customerHandler, statisticsHandler, productImageHandler, orderHandler)
+	orderImageService := serviceimplement.NewOrderImageService(orderImageRepository, s3Service)
+	orderImageHandler := v1.NewOrderImageHandler(orderImageService)
+	server := http.NewServer(healthHandler, helloWorldHandler, authMiddleware, userHandler, productHandler, productBomHandler, productCategoryHandler, unitOfMeasureHandler, inventoryHandler, inventoryHistoryHandler, inventoryReceiptHandler, customerHandler, statisticsHandler, productImageHandler, orderHandler, orderImageHandler)
 	apiContainer := controller.NewApiContainer(server)
 	return apiContainer
 }
@@ -80,7 +82,7 @@ var container = wire.NewSet(controller.NewApiContainer)
 var serverSet = wire.NewSet(http.NewServer)
 
 // handler === controller | with service and repository layers to form 3 layers architecture
-var handlerSet = wire.NewSet(v1.NewHealthHandler, v1.NewHelloWorldHandler, v1.NewUserHandler, v1.NewProductHandler, v1.NewProductBomHandler, v1.NewProductCategoryHandler, v1.NewUnitOfMeasureHandler, v1.NewInventoryHandler, v1.NewInventoryHistoryHandler, v1.NewCustomerHandler, v1.NewStatisticsHandler, v1.NewInventoryReceiptHandler, v1.NewProductImageHandler, v1.NewOrderHandler)
+var handlerSet = wire.NewSet(v1.NewHealthHandler, v1.NewHelloWorldHandler, v1.NewUserHandler, v1.NewProductHandler, v1.NewProductBomHandler, v1.NewProductCategoryHandler, v1.NewUnitOfMeasureHandler, v1.NewInventoryHandler, v1.NewInventoryHistoryHandler, v1.NewCustomerHandler, v1.NewStatisticsHandler, v1.NewInventoryReceiptHandler, v1.NewProductImageHandler, v1.NewOrderImageHandler, v1.NewOrderHandler)
 
 var serviceSet = wire.NewSet(serviceimplement.NewHelloWorldService, serviceimplement.NewUserService, serviceimplement.NewProductService, serviceimplement.NewInventoryService, serviceimplement.NewInventoryHistoryService, serviceimplement.NewCustomerService, serviceimplement.NewStatisticsService, serviceimplement.NewUnitOfMeasureService, serviceimplement.NewProductCategoryService, serviceimplement.NewProductImageService, serviceimplement.NewProductBomService, serviceimplement.NewInventoryReceiptService, serviceimplement.NewOrderService, serviceimplement.NewOrderImageService)
 

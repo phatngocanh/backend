@@ -39,6 +39,7 @@ var handlerSet = wire.NewSet(
 	v1.NewStatisticsHandler,
 	v1.NewInventoryReceiptHandler,
 	v1.NewProductImageHandler,
+	v1.NewOrderImageHandler,
 	v1.NewOrderHandler,
 )
 

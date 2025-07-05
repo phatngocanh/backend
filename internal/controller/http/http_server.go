@@ -29,6 +29,7 @@ type Server struct {
 	statisticsHandler       *v1.StatisticsHandler
 	productImageHandler     *v1.ProductImageHandler
 	orderHandler            *v1.OrderHandler
+	orderImageHandler       *v1.OrderImageHandler
 }
 
 func NewServer(
@@ -47,6 +48,7 @@ func NewServer(
 	statisticsHandler *v1.StatisticsHandler,
 	productImageHandler *v1.ProductImageHandler,
 	orderHandler *v1.OrderHandler,
+	orderImageHandler *v1.OrderImageHandler,
 ) *Server {
 	return &Server{
 		healthHandler:           healthHandler,
@@ -64,6 +66,7 @@ func NewServer(
 		statisticsHandler:       statisticsHandler,
 		productImageHandler:     productImageHandler,
 		orderHandler:            orderHandler,
+		orderImageHandler:       orderImageHandler,
 	}
 }
 
@@ -92,6 +95,7 @@ func (s *Server) Run() {
 		s.statisticsHandler,
 		s.productImageHandler,
 		s.orderHandler,
+		s.orderImageHandler,
 		s.authMiddleware,
 	)
 	err := httpServerInstance.ListenAndServe()

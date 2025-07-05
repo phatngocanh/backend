@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -141,7 +142,7 @@ func (repo *OrderRepository) GetByCustomerIDQuery(ctx context.Context, customerI
 	return orders, nil
 }
 
-func (repo *OrderRepository) GetAllWithFiltersQuery(ctx context.Context, customerID int, sortBy string, fromDate *time.Time, toDate *time.Time, tx *sqlx.Tx) ([]entity.Order, error) {
+func (repo *OrderRepository) GetAllWithFiltersQuery(ctx context.Context, customerID int, sortBy string, deliveryStatuses string, fromDate *time.Time, toDate *time.Time, tx *sqlx.Tx) ([]entity.Order, error) {
 	var orders []entity.Order
 	query := "SELECT * FROM orders WHERE 1=1"
 	var args []interface{}
@@ -150,6 +151,21 @@ func (repo *OrderRepository) GetAllWithFiltersQuery(ctx context.Context, custome
 	if customerID > 0 {
 		query += " AND customer_id = ?"
 		args = append(args, customerID)
+	}
+
+	// Add delivery statuses filter using IN query
+	if deliveryStatuses != "" {
+		// Split the comma-separated statuses
+		statusList := strings.Split(deliveryStatuses, ",")
+		if len(statusList) > 0 {
+			// Create placeholders for IN query
+			placeholders := make([]string, len(statusList))
+			for i := range statusList {
+				placeholders[i] = "?"
+				args = append(args, strings.TrimSpace(statusList[i]))
+			}
+			query += " AND delivery_status IN (" + strings.Join(placeholders, ",") + ")"
+		}
 	}
 
 	// Add date range filter

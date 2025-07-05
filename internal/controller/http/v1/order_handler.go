@@ -152,6 +152,7 @@ func (h *OrderHandler) GetAll(ctx *gin.Context) {
 	sortBy := ctx.Query("sort_by")
 	fromDateStr := ctx.Query("from_date")
 	toDateStr := ctx.Query("to_date")
+	deliveryStatuses := ctx.Query("delivery_statuses")
 
 	// Parse customer ID if provided
 	customerID := 0
@@ -185,7 +186,7 @@ func (h *OrderHandler) GetAll(ctx *gin.Context) {
 		}
 	}
 
-	response, errCode := h.orderService.GetAll(ctx, 0, customerID, sortBy, fromDate, toDate)
+	response, errCode := h.orderService.GetAll(ctx, 0, customerID, sortBy, deliveryStatuses, fromDate, toDate)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)

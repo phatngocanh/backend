@@ -217,7 +217,6 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 		ctx.Set("detailed_error_message", detailedMessage)
 		return nil, error_utils.ErrorCode.INVENTORY_QUANTITY_EXCEEDED
 	}
-
 	// Create the order
 	order := &entity.Order{
 		CustomerID:         orderRequest.CustomerID,
@@ -336,6 +335,7 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 		AdditionalCost:     order.AdditionalCost,
 		AdditionalCostNote: order.AdditionalCostNote,
 		TaxPercent:         order.TaxPercent,
+		DeliveryStatus:     order.DeliveryStatus,
 	}, ""
 }
 
@@ -539,8 +539,8 @@ func (s *OrderService) Update(ctx context.Context, req model.UpdateOrderRequest)
 	return ""
 }
 
-func (s *OrderService) GetAll(ctx context.Context, userID int, customerID int, sortBy string, fromDate *time.Time, toDate *time.Time) (model.GetAllOrdersResponse, string) {
-	orders, err := s.orderRepo.GetAllWithFiltersQuery(ctx, customerID, sortBy, fromDate, toDate, nil)
+func (s *OrderService) GetAll(ctx context.Context, userID int, customerID int, sortBy string, deliveryStatuses string, fromDate *time.Time, toDate *time.Time) (model.GetAllOrdersResponse, string) {
+	orders, err := s.orderRepo.GetAllWithFiltersQuery(ctx, customerID, sortBy, deliveryStatuses, fromDate, toDate, nil)
 	if err != nil {
 		log.Error("OrderService.GetAll Error: " + err.Error())
 		return model.GetAllOrdersResponse{}, error_utils.ErrorCode.DB_DOWN
