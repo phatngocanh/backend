@@ -16,11 +16,12 @@ pipeline {
         AWS_REGION = credentials('AWS_REGION')
         AWS_ACCESS_KEY_ID = credentials('AWS_ACCESS_KEY_ID')
         AWS_SECRET_ACCESS_KEY = credentials('AWS_SECRET_ACCESS_KEY')
-        AWS_S3_BUCKET = credentials('AWS_S3_BUCKET_BICHNGOC')
-        AWS_S3_ORDER_IMAGES_PREFIX = credentials('AWS_S3_ORDER_IMAGES_PREFIX_BICHNGOC')
-        
+        AWS_S3_BUCKET = credentials('AWS_S3_BUCKET_MANAGEMENT_APP')
+        AWS_S3_ORDER_IMAGES_PREFIX = credentials('AWS_S3_ORDER_IMAGES_PREFIX_MANAGEMENT_APP')
+        AWS_S3_PRODUCT_IMAGES_PREFIX = credentials('AWS_S3_PRODUCT_IMAGES_PREFIX_MANAGEMENT_APP')
+
         DOCKER_TAG = 'latest'
-        CONTAINER_NAME = 'order-app-be-container'
+        CONTAINER_NAME = 'management-app-be-container'
     }
 
     stages {
@@ -32,7 +33,7 @@ pipeline {
                     sh "docker rm ${env.CONTAINER_NAME} || true"
                     
                     echo "Removing old Docker image..."
-                    sh "docker rmi order-app-be:${env.DOCKER_TAG} || true"
+                    sh "docker rmi management-app-be:${env.DOCKER_TAG} || true"
                 }
             }
         }
@@ -40,7 +41,7 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 script {
-                    sh "docker build -t order-app-be:${env.DOCKER_TAG} ."
+                    sh "docker build -t management-app-be:${env.DOCKER_TAG} ."
                 }
             }
         }
@@ -67,7 +68,7 @@ pipeline {
                             -e AWS_S3_ORDER_IMAGES_PREFIX="${env.AWS_S3_ORDER_IMAGES_PREFIX}" \\
                             -e JWT_SECRET="${env.JWT_SECRET}" \\
                             -e ALLOWED_ORIGINS="${env.ALLOWED_ORIGINS}" \\
-                            order-app-be:${env.DOCKER_TAG}
+                            management-app-be:${env.DOCKER_TAG}
                     """
                 }
             }
