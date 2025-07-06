@@ -66,6 +66,7 @@ pipeline {
                             -e AWS_SECRET_ACCESS_KEY="${env.AWS_SECRET_ACCESS_KEY}" \\
                             -e AWS_S3_BUCKET="${env.AWS_S3_BUCKET}" \\
                             -e AWS_S3_ORDER_IMAGES_PREFIX="${env.AWS_S3_ORDER_IMAGES_PREFIX}" \\
+                            -e AWS_S3_PRODUCT_IMAGES_PREFIX="${env.AWS_S3_PRODUCT_IMAGES_PREFIX}" \\
                             -e JWT_SECRET="${env.JWT_SECRET}" \\
                             -e ALLOWED_ORIGINS="${env.ALLOWED_ORIGINS}" \\
                             management-app-be:${env.DOCKER_TAG}
