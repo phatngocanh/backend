@@ -299,8 +299,22 @@ func (s *ProductBomService) GetAll(ctx *gin.Context) (*model.GetAllProductBomsRe
 			}
 		}
 
+		images, err := s.productImageRepository.GetByProductIDQuery(ctx, parentProductID, nil)
+		if err != nil {
+			log.Error("ProductBomService.GetAll Error when get product images: " + err.Error())
+		}
+		var imageUrl *string
+		if len(images) > 0 {
+			imageKey := images[0].ImageKey
+			signedUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 20*time.Second)
+			if err == nil {
+				imageUrl = &signedUrl
+			}
+		}
+
 		bomResponse := model.ProductBomResponse{
 			ParentProductID: parentProductID,
+			ImageURL:        imageUrl,
 			Components:      bomComponents,
 			TotalComponents: len(bomComponents),
 		}

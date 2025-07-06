@@ -29,6 +29,7 @@ type UpdateProductBomRequest struct {
 // BOM response - one product with all its components
 type ProductBomResponse struct {
 	ParentProductID int                    `json:"parent_product_id"`        // ID sản phẩm thành phẩm
+	ImageURL        *string                `json:"image_url"`                // URL hình ảnh sản phẩm
 	ParentProduct   *ProductBomInfo        `json:"parent_product,omitempty"` // Thông tin sản phẩm thành phẩm
 	Components      []BomComponentResponse `json:"components"`               // Danh sách nguyên liệu
 	TotalComponents int                    `json:"total_components"`         // Tổng số loại nguyên liệu
