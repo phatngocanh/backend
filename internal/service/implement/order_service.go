@@ -282,7 +282,7 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 		newQuantity := inventory.Quantity - requiredQty
 
 		uuid := uuid.New()
-		err = s.inventoryRepo.UpdateQuantityCommand(ctx, productID, newQuantity, uuid.String(), tx)
+		err = s.inventoryRepo.UpdateQuantityCommand(ctx, productID, -requiredQty, uuid.String(), tx)
 		if err != nil {
 			log.Error(fmt.Sprintf("OrderService.CreateOrder Error when update inventory for product ID %d: %s", productID, err.Error()))
 			return nil, error_utils.ErrorCode.DB_DOWN
@@ -456,7 +456,7 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, id int) (model.GetOneOrderR
 	if len(orderImages) > 0 {
 		for _, img := range orderImages {
 			// Generate a fresh signed URL for each image
-			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, img.S3Key, 20*time.Second)
+			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, img.ImageKey, 20*time.Second)
 			if err != nil {
 				log.Error("OrderService.GetOne Error generating signed URL for image: " + err.Error())
 				// Continue with other images even if one fails
@@ -467,7 +467,7 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, id int) (model.GetOneOrderR
 				ID:       img.ID,
 				OrderID:  img.OrderID,
 				ImageURL: signedURL,
-				ImageKey: img.S3Key,
+				ImageKey: img.ImageKey,
 			})
 		}
 	}

@@ -38,7 +38,7 @@ func (s *OrderImageService) DeleteImage(ctx *gin.Context, imageID int) string {
 	}
 
 	// Delete from S3 using the S3 key
-	err = s.s3Service.DeleteImage(ctx, orderImage.S3Key)
+	err = s.s3Service.DeleteImage(ctx, orderImage.ImageKey)
 	if err != nil {
 		log.Error("OrderImageService.DeleteImage Error deleting from S3: " + err.Error())
 		// Continue with database deletion even if S3 deletion fails
@@ -65,8 +65,8 @@ func (s *OrderImageService) GenerateSignedUploadURL(ctx *gin.Context, orderID in
 
 	// Create order image entity with S3 key (no signed URL yet since file hasn't been uploaded)
 	orderImage := &entity.OrderImage{
-		OrderID: orderID,
-		S3Key:   s3Key,
+		OrderID:  orderID,
+		ImageKey: s3Key,
 	}
 
 	// Save to database
