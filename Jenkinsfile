@@ -1,11 +1,11 @@
 pipeline {
     agent any
     environment {
-        PORT = credentials('BACKEND_PORT_BICHNGOC')
+        PORT = credentials('BACKEND_PORT_MANAGEMENT_APP')
         
         DB_HOST = credentials('DB_HOST')
         DB_PORT = credentials('DB_PORT')
-        DB_DATABASE = credentials('DB_DATABASE_BICHNGOC')
+        DB_DATABASE = credentials('DB_DATABASE_MANAGEMENT_APP')
         DB_USERNAME = credentials('DB_USERNAME')
         DB_PASSWORD = credentials('DB_PASSWORD') 
         DB_ROOT_PASSWORD = credentials('DB_ROOT_PASSWORD')
