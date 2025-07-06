@@ -1,7 +1,10 @@
 package serviceimplement
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
+	"github.com/pna/management-app-backend/internal/bean"
 	"github.com/pna/management-app-backend/internal/domain/entity"
 	"github.com/pna/management-app-backend/internal/domain/model"
 	"github.com/pna/management-app-backend/internal/repository"
@@ -11,11 +14,13 @@ import (
 )
 
 type ProductBomService struct {
-	bomRepository      repository.ProductBomRepository
-	productRepository  repository.ProductRepository
-	categoryRepository repository.ProductCategoryRepository
-	unitRepository     repository.UnitOfMeasureRepository
-	unitOfWork         repository.UnitOfWork
+	bomRepository          repository.ProductBomRepository
+	productRepository      repository.ProductRepository
+	categoryRepository     repository.ProductCategoryRepository
+	unitRepository         repository.UnitOfMeasureRepository
+	productImageRepository repository.ProductImageRepository
+	s3Service              bean.S3Service
+	unitOfWork             repository.UnitOfWork
 }
 
 func NewProductBomService(
@@ -24,13 +29,17 @@ func NewProductBomService(
 	categoryRepository repository.ProductCategoryRepository,
 	unitRepository repository.UnitOfMeasureRepository,
 	unitOfWork repository.UnitOfWork,
+	productImageRepository repository.ProductImageRepository,
+	s3Service bean.S3Service,
 ) service.ProductBomService {
 	return &ProductBomService{
-		bomRepository:      bomRepository,
-		productRepository:  productRepository,
-		categoryRepository: categoryRepository,
-		unitRepository:     unitRepository,
-		unitOfWork:         unitOfWork,
+		bomRepository:          bomRepository,
+		productRepository:      productRepository,
+		categoryRepository:     categoryRepository,
+		unitRepository:         unitRepository,
+		unitOfWork:             unitOfWork,
+		productImageRepository: productImageRepository,
+		s3Service:              s3Service,
 	}
 }
 
@@ -59,12 +68,28 @@ func (s *ProductBomService) buildProductBomInfo(ctx *gin.Context, product *entit
 		}
 	}
 
+	productImages, err := s.productImageRepository.GetByProductIDQuery(ctx, product.ID, nil)
+	if err != nil {
+		log.Error("ProductBomService.buildProductBomInfo Error when get product images: " + err.Error())
+	}
+
+	var productImageUrl *string
+	if len(productImages) > 0 {
+		imageKey := productImages[0].ImageKey
+		imageUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 20*time.Second)
+		if err == nil {
+			productImageUrl = &imageUrl
+		}
+	}
+
 	return &model.ProductBomInfo{
-		ID:           product.ID,
-		Name:         product.Name,
-		Cost:         product.Cost,
-		UnitName:     unitName,
-		CategoryCode: categoryCode,
+		ID:            product.ID,
+		Name:          product.Name,
+		Cost:          product.Cost,
+		UnitName:      unitName,
+		CategoryCode:  categoryCode,
+		OperationType: product.OperationType,
+		ImageURL:      productImageUrl,
 	}
 }
 

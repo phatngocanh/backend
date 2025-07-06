@@ -40,7 +40,7 @@ func InitializeContainer(db database.Db) *controller.ApiContainer {
 	s3Service := beanimplement.NewS3Service()
 	productService := serviceimplement.NewProductService(productRepository, inventoryRepository, productCategoryRepository, unitOfMeasureRepository, productBomRepository, unitOfWork, productImageRepository, s3Service)
 	productHandler := v1.NewProductHandler(productService)
-	productBomService := serviceimplement.NewProductBomService(productBomRepository, productRepository, productCategoryRepository, unitOfMeasureRepository, unitOfWork)
+	productBomService := serviceimplement.NewProductBomService(productBomRepository, productRepository, productCategoryRepository, unitOfMeasureRepository, unitOfWork, productImageRepository, s3Service)
 	productBomHandler := v1.NewProductBomHandler(productBomService)
 	productCategoryService := serviceimplement.NewProductCategoryService(productCategoryRepository)
 	productCategoryHandler := v1.NewProductCategoryHandler(productCategoryService)

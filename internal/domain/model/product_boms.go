@@ -43,11 +43,13 @@ type GetOneProductBomResponse struct {
 }
 
 type ProductBomInfo struct {
-	ID           int     `json:"id"`            // ID sản phẩm
-	Name         string  `json:"name"`          // Tên sản phẩm
-	Cost         float64 `json:"cost"`          // Giá vốn
-	UnitName     string  `json:"unit_name"`     // Tên đơn vị tính (VD: "thùng", "cái", "ml")
-	CategoryCode string  `json:"category_code"` // Mã danh mục (VD: "hoa-chat", "nhan")
+	ID            int     `json:"id"`             // ID sản phẩm
+	Name          string  `json:"name"`           // Tên sản phẩm
+	Cost          float64 `json:"cost"`           // Giá vốn
+	UnitName      string  `json:"unit_name"`      // Tên đơn vị tính (VD: "thùng", "cái", "ml")
+	CategoryCode  string  `json:"category_code"`  // Mã danh mục (VD: "hoa-chat", "nhan")
+	OperationType string  `json:"operation_type"` // Loại hoạt động (VD: "sản xuất", "bán hàng")
+	ImageURL      *string `json:"image_url"`      // URL hình ảnh sản phẩm
 }
 
 // Material requirement calculation request
