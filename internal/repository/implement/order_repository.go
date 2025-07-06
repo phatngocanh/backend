@@ -207,3 +207,24 @@ func (repo *OrderRepository) GetAllWithFiltersQuery(ctx context.Context, custome
 	}
 	return orders, nil
 }
+
+func (repo *OrderRepository) GetOneByCodeQuery(ctx context.Context, code string, tx *sqlx.Tx) (*entity.Order, error) {
+	var order entity.Order
+	query := "SELECT * FROM orders WHERE code = ?"
+	var err error
+
+	if tx != nil {
+		err = tx.GetContext(ctx, &order, query, code)
+	} else {
+		err = repo.db.GetContext(ctx, &order, query, code)
+	}
+
+	if err != nil {
+		if err.Error() == error_utils.SystemErrorMessage.SqlxNoRow {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &order, nil
+}

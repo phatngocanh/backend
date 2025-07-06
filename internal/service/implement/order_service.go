@@ -358,8 +358,8 @@ func calculateOrderAmountsAndProductCount(orderItems []entity.OrderItem) (totalA
 	return
 }
 
-func (s *OrderService) GetOneOrder(ctx *gin.Context, id int) (model.GetOneOrderResponse, string) {
-	order, err := s.orderRepo.GetOneByIDQuery(ctx, id, nil)
+func (s *OrderService) GetOneOrder(ctx *gin.Context, code string) (model.GetOneOrderResponse, string) {
+	order, err := s.orderRepo.GetOneByCodeQuery(ctx, code, nil)
 	if err != nil {
 		log.Error("OrderService.GetOne Error: " + err.Error())
 		return model.GetOneOrderResponse{}, error_utils.ErrorCode.DB_DOWN
@@ -474,6 +474,7 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, id int) (model.GetOneOrderR
 
 	resp := model.GetOneOrderResponse{Order: model.OrderResponse{
 		ID:                 order.ID,
+		Code:               order.Code,
 		OrderDate:          order.OrderDate,
 		Note:               order.Note,
 		AdditionalCost:     order.AdditionalCost,
@@ -580,6 +581,7 @@ func (s *OrderService) GetAll(ctx context.Context, userID int, customerID int, s
 
 		resp.Orders = append(resp.Orders, model.OrderResponse{
 			ID:                 o.ID,
+			Code:               o.Code,
 			OrderDate:          o.OrderDate,
 			Note:               o.Note,
 			AdditionalCost:     o.AdditionalCost,

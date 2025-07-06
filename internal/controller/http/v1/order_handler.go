@@ -80,16 +80,9 @@ func (h *OrderHandler) CreateOrder(ctx *gin.Context) {
 // @Failure 500 {object} httpcommon.HttpResponse[any]
 // @Router /orders/{orderId} [get]
 func (h *OrderHandler) GetOneOrder(ctx *gin.Context) {
-	id := ctx.Param("orderId")
-	orderID, err := strconv.Atoi(id)
+	code := ctx.Param("orderCode")
 
-	if err != nil {
-		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "customerId")
-		ctx.JSON(statusCode, errResponse)
-		return
-	}
-
-	response, errCode := h.orderService.GetOneOrder(ctx, orderID)
+	response, errCode := h.orderService.GetOneOrder(ctx, code)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)

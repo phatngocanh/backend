@@ -104,7 +104,7 @@ func MapRoutes(router *gin.Engine,
 		orders := v1.Group("/orders")
 		{
 			orders.POST("", authMiddleware.VerifyAccessToken, orderHandler.CreateOrder)
-			orders.GET("/:orderId", authMiddleware.VerifyAccessToken, orderHandler.GetOneOrder)
+			orders.GET("/:orderCode", authMiddleware.VerifyAccessToken, orderHandler.GetOneOrder)
 			orders.PUT("/:orderId", authMiddleware.VerifyAccessToken, orderHandler.Update)
 			orders.GET("", authMiddleware.VerifyAccessToken, orderHandler.GetAll)
 
