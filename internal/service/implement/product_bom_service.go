@@ -1,6 +1,7 @@
 package serviceimplement
 
 import (
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -303,12 +304,19 @@ func (s *ProductBomService) GetAll(ctx *gin.Context) (*model.GetAllProductBomsRe
 		if err != nil {
 			log.Error("ProductBomService.GetAll Error when get product images: " + err.Error())
 		}
+
+		// get the first image that is not a pdf
 		var imageUrl *string
 		if len(images) > 0 {
-			imageKey := images[0].ImageKey
-			signedUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 20*time.Second)
-			if err == nil {
-				imageUrl = &signedUrl
+			for _, image := range images {
+				if !strings.HasSuffix(image.ImageKey, ".pdf") {
+					imageKey := image.ImageKey
+					signedUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 20*time.Second)
+					if err == nil {
+						imageUrl = &signedUrl
+					}
+					break
+				}
 			}
 		}
 

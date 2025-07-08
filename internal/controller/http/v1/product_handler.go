@@ -93,8 +93,9 @@ func (h *ProductHandler) GetAll(ctx *gin.Context) {
 	categoryParam := ctx.Query("category")
 	operationType := ctx.Query("operationType")
 	noBom := ctx.Query("noBom") == "true"
+	withPDF := ctx.Query("withPDF") == "true"
 
-	response, errCode := h.productService.GetAll(ctx, categoryParam, operationType, noBom)
+	response, errCode := h.productService.GetAll(ctx, categoryParam, operationType, noBom, withPDF)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)

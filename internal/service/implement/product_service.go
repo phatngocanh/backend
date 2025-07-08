@@ -1,6 +1,7 @@
 package serviceimplement
 
 import (
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -49,10 +50,10 @@ func NewProductService(
 
 // Helper function to build complete ProductResponse with all related information
 func (s *ProductService) buildProductResponse(ctx *gin.Context, product *entity.Product) (*model.ProductResponse, string) {
-	return s.buildProductResponseWithOptions(ctx, product, false)
+	return s.buildProductResponseWithOptions(ctx, product, false, false)
 }
 
-func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, product *entity.Product, noBom bool) (*model.ProductResponse, string) {
+func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, product *entity.Product, noBom bool, withPDF bool) (*model.ProductResponse, string) {
 	response := &model.ProductResponse{
 		ID:            product.ID,
 		Code:          product.Code,
@@ -173,8 +174,8 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 	// Get product images
 	images, err := s.productImageRepository.GetByProductIDQuery(ctx, product.ID, nil)
 	if err == nil && len(images) > 0 {
-		imageResponses := make([]model.ProductImageResponse, len(images))
-		for i, image := range images {
+		imageResponses := make([]model.ProductImageResponse, 0)
+		for _, image := range images {
 			// Generate signed URL for response
 			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 20*time.Minute)
 			if err != nil {
@@ -182,12 +183,19 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 				signedURL = "" // Continue without signed URL
 			}
 
-			imageResponses[i] = model.ProductImageResponse{
+			if !withPDF {
+				// need to check the extension of the image
+				if strings.HasSuffix(image.ImageKey, ".pdf") {
+					continue
+				}
+			}
+
+			imageResponses = append(imageResponses, model.ProductImageResponse{
 				ID:        image.ID,
 				ProductID: image.ProductID,
 				ImageURL:  signedURL,
 				ImageKey:  image.ImageKey,
-			}
+			})
 		}
 		response.Images = imageResponses
 	}
@@ -293,7 +301,7 @@ func (s *ProductService) Update(ctx *gin.Context, request model.UpdateProductReq
 	return response, ""
 }
 
-func (s *ProductService) GetAll(ctx *gin.Context, categoryFilter string, operationTypeFilter string, noBom bool) (*model.GetAllProductsResponse, string) {
+func (s *ProductService) GetAll(ctx *gin.Context, categoryFilter string, operationTypeFilter string, noBom bool, withPDF bool) (*model.GetAllProductsResponse, string) {
 	// Get all products with category filter
 	products, err := s.productRepository.GetAllQuery(ctx, categoryFilter, operationTypeFilter, nil)
 	if err != nil {
@@ -304,7 +312,7 @@ func (s *ProductService) GetAll(ctx *gin.Context, categoryFilter string, operati
 	// Convert to response models with complete info
 	productResponses := make([]model.ProductResponse, len(products))
 	for i, product := range products {
-		response, errCode := s.buildProductResponseWithOptions(ctx, &product, noBom)
+		response, errCode := s.buildProductResponseWithOptions(ctx, &product, noBom, withPDF)
 		if errCode != "" {
 			log.Error("ProductService.GetAll Error when build product response for product " + string(rune(product.ID)) + ": " + errCode)
 			// Continue with basic info if detailed info fails
@@ -341,7 +349,7 @@ func (s *ProductService) GetOne(ctx *gin.Context, id int) (*model.GetOneProductR
 	}
 
 	// Return complete response with all related info
-	response, errCode := s.buildProductResponse(ctx, product)
+	response, errCode := s.buildProductResponseWithOptions(ctx, product, false, true)
 	if errCode != "" {
 		return nil, errCode
 	}
