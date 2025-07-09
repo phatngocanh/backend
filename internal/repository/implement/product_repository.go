@@ -89,8 +89,8 @@ func (repo *ProductRepository) GetOneByIDQuery(ctx context.Context, id int, tx *
 
 func (repo *ProductRepository) CreateCommand(ctx context.Context, product *entity.Product, tx *sqlx.Tx) error {
 	// First insert without code (code will be generated after getting ID)
-	insertQuery := `INSERT INTO products(code, name, cost, category_id, unit_id, description, operation_type) 
-					VALUES ('TEMP', :name, :cost, :category_id, :unit_id, :description, :operation_type)`
+	insertQuery := `INSERT INTO products(code, name, cost, category_id, unit_id, description, operation_type, min_quantity) 
+					VALUES ('TEMP', :name, :cost, :category_id, :unit_id, :description, :operation_type, :min_quantity)`
 
 	var result sql.Result
 	var err error
@@ -129,7 +129,7 @@ func (repo *ProductRepository) CreateCommand(ctx context.Context, product *entit
 }
 
 func (repo *ProductRepository) UpdateCommand(ctx context.Context, product *entity.Product, tx *sqlx.Tx) error {
-	updateQuery := `UPDATE products SET name = :name, cost = :cost, category_id = :category_id, unit_id = :unit_id, description = :description, operation_type = :operation_type WHERE id = :id`
+	updateQuery := `UPDATE products SET name = :name, cost = :cost, category_id = :category_id, unit_id = :unit_id, description = :description, operation_type = :operation_type, min_quantity = :min_quantity WHERE id = :id`
 
 	if tx != nil {
 		_, err := tx.NamedExecContext(ctx, updateQuery, product)

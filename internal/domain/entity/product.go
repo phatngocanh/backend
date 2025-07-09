@@ -9,4 +9,17 @@ type Product struct {
 	UnitID        *int    `db:"unit_id"`        // ID đơn vị tính
 	Description   string  `db:"description"`    // Mô tả chi tiết sản phẩm
 	OperationType string  `db:"operation_type"` // Loại sản phẩm: MANUFACTURING hoặc PACKAGING
+	MinQuantity   int     `db:"min_quantity"`   // Số lượng tồn kho tối thiểu
+}
+
+type productOperationType struct {
+	MANUFACTURING string
+	PACKAGING     string
+	PURCHASE      string
+}
+
+var ProductOperationType = productOperationType{
+	MANUFACTURING: "MANUFACTURING",
+	PACKAGING:     "PACKAGING",
+	PURCHASE:      "PURCHASE",
 }

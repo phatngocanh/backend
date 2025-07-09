@@ -50,10 +50,10 @@ func NewProductService(
 
 // Helper function to build complete ProductResponse with all related information
 func (s *ProductService) buildProductResponse(ctx *gin.Context, product *entity.Product) (*model.ProductResponse, string) {
-	return s.buildProductResponseWithOptions(ctx, product, false, false)
+	return s.buildProductResponseWithOptions(ctx, product, false, false, false)
 }
 
-func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, product *entity.Product, noBom bool, withPDF bool) (*model.ProductResponse, string) {
+func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, product *entity.Product, noBom bool, withPDF bool, lowStock bool) (*model.ProductResponse, string) {
 	response := &model.ProductResponse{
 		ID:            product.ID,
 		Code:          product.Code,
@@ -63,6 +63,7 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 		UnitID:        product.UnitID,
 		Description:   product.Description,
 		OperationType: product.OperationType,
+		MinQuantity:   product.MinQuantity,
 	}
 
 	// Get inventory info
@@ -71,6 +72,11 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 		response.Inventory = &model.InventoryInfo{
 			Quantity: inventory.Quantity,
 			Version:  inventory.Version,
+		}
+
+		// If lowStock filter is requested, check if this product should be excluded
+		if lowStock && inventory.Quantity > product.MinQuantity || lowStock && product.OperationType != entity.ProductOperationType.PURCHASE {
+			return nil, "" // Return nil to indicate this product should be filtered out
 		}
 	}
 
@@ -226,6 +232,7 @@ func (s *ProductService) Create(ctx *gin.Context, request model.CreateProductReq
 		UnitID:        request.UnitID,
 		Description:   request.Description,
 		OperationType: request.OperationType,
+		MinQuantity:   request.MinQuantity,
 	}
 
 	// Save product to database
@@ -284,6 +291,7 @@ func (s *ProductService) Update(ctx *gin.Context, request model.UpdateProductReq
 		UnitID:        request.UnitID,
 		Description:   request.Description,
 		OperationType: request.OperationType,
+		MinQuantity:   request.MinQuantity,
 	}
 
 	// Save to database
@@ -301,7 +309,7 @@ func (s *ProductService) Update(ctx *gin.Context, request model.UpdateProductReq
 	return response, ""
 }
 
-func (s *ProductService) GetAll(ctx *gin.Context, categoryFilter string, operationTypeFilter string, noBom bool, withPDF bool) (*model.GetAllProductsResponse, string) {
+func (s *ProductService) GetAll(ctx *gin.Context, categoryFilter string, operationTypeFilter string, noBom bool, withPDF bool, lowStock bool) (*model.GetAllProductsResponse, string) {
 	// Get all products with category filter
 	products, err := s.productRepository.GetAllQuery(ctx, categoryFilter, operationTypeFilter, nil)
 	if err != nil {
@@ -310,25 +318,18 @@ func (s *ProductService) GetAll(ctx *gin.Context, categoryFilter string, operati
 	}
 
 	// Convert to response models with complete info
-	productResponses := make([]model.ProductResponse, len(products))
-	for i, product := range products {
-		response, errCode := s.buildProductResponseWithOptions(ctx, &product, noBom, withPDF)
+	productResponses := make([]model.ProductResponse, 0, len(products))
+	for _, product := range products {
+		response, errCode := s.buildProductResponseWithOptions(ctx, &product, noBom, withPDF, lowStock)
 		if errCode != "" {
 			log.Error("ProductService.GetAll Error when build product response for product " + string(rune(product.ID)) + ": " + errCode)
-			// Continue with basic info if detailed info fails
-			productResponses[i] = model.ProductResponse{
-				ID:            product.ID,
-				Code:          product.Code,
-				Name:          product.Name,
-				Cost:          product.Cost,
-				CategoryID:    product.CategoryID,
-				UnitID:        product.UnitID,
-				Description:   product.Description,
-				OperationType: product.OperationType,
-			}
 			continue
 		}
-		productResponses[i] = *response
+
+		// If response is nil, it means the product was filtered out (lowStock filter)
+		if response != nil {
+			productResponses = append(productResponses, *response)
+		}
 	}
 
 	return &model.GetAllProductsResponse{
@@ -349,7 +350,7 @@ func (s *ProductService) GetOne(ctx *gin.Context, id int) (*model.GetOneProductR
 	}
 
 	// Return complete response with all related info
-	response, errCode := s.buildProductResponseWithOptions(ctx, product, false, true)
+	response, errCode := s.buildProductResponseWithOptions(ctx, product, false, true, false)
 	if errCode != "" {
 		return nil, errCode
 	}

@@ -7,6 +7,7 @@ type CreateProductRequest struct {
 	UnitID        *int    `json:"unit_id"`                                                                  // ID đơn vị tính
 	Description   string  `json:"description"`                                                              // Mô tả chi tiết sản phẩm
 	OperationType string  `json:"operation_type" binding:"required,oneof=MANUFACTURING PACKAGING PURCHASE"` // Loại sản phẩm: MANUFACTURING, PACKAGING hoặc PURCHASE
+	MinQuantity   int     `json:"min_quantity"`                                                             // Số lượng tồn kho tối thiểu
 }
 
 type UpdateProductRequest struct {
@@ -17,6 +18,7 @@ type UpdateProductRequest struct {
 	UnitID        *int    `json:"unit_id"`                                                                  // ID đơn vị tính
 	Description   string  `json:"description"`                                                              // Mô tả chi tiết sản phẩm
 	OperationType string  `json:"operation_type" binding:"required,oneof=MANUFACTURING PACKAGING PURCHASE"` // Loại sản phẩm: MANUFACTURING, PACKAGING hoặc PURCHASE
+	MinQuantity   int     `json:"min_quantity"`                                                             // Số lượng tồn kho tối thiểu
 }
 
 type ProductResponse struct {
@@ -28,6 +30,7 @@ type ProductResponse struct {
 	UnitID        *int                     `json:"unit_id"`            // ID đơn vị tính
 	Description   string                   `json:"description"`        // Mô tả chi tiết sản phẩm
 	OperationType string                   `json:"operation_type"`     // Loại sản phẩm: MANUFACTURING, PACKAGING hoặc PURCHASE
+	MinQuantity   int                      `json:"min_quantity"`       // Số lượng tồn kho tối thiểu
 	Category      *ProductCategoryResponse `json:"category,omitempty"` // Thông tin danh mục sản phẩm
 	Unit          *UnitOfMeasureResponse   `json:"unit,omitempty"`     // Thông tin đơn vị tính
 	Inventory     *InventoryInfo           `json:"inventory,omitempty"`

@@ -85,6 +85,7 @@ func (h *ProductHandler) Update(ctx *gin.Context) {
 // @Param category query string false "Category IDs comma-separated (e.g., 1,2,3)"
 // @Param operationType query string false "Operation type (e.g., 'PURCHASE', 'MANUFACTURE', 'PACKAGING')"
 // @Param noBom query bool false "Skip BOM information to improve performance"
+// @Param lowStock query bool false "Filter products with current inventory less than minimum quantity"
 // @Success 200 {object} httpcommon.HttpResponse[model.GetAllProductsResponse]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
 // @Router /products [get]
@@ -94,8 +95,9 @@ func (h *ProductHandler) GetAll(ctx *gin.Context) {
 	operationType := ctx.Query("operationType")
 	noBom := ctx.Query("noBom") == "true"
 	withPDF := ctx.Query("withPDF") == "true"
+	lowStock := ctx.Query("lowStock") == "true"
 
-	response, errCode := h.productService.GetAll(ctx, categoryParam, operationType, noBom, withPDF)
+	response, errCode := h.productService.GetAll(ctx, categoryParam, operationType, noBom, withPDF, lowStock)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)
