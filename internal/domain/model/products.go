@@ -58,7 +58,15 @@ type InventoryInfo struct {
 }
 
 type GetAllProductsResponse struct {
-	Products []ProductResponse `json:"products"`
+	Products   []ProductResponse `json:"products"`
+	Pagination PaginationInfo    `json:"pagination"`
+}
+
+type PaginationInfo struct {
+	Page       int `json:"page"`        // Current page number (1-based)
+	Limit      int `json:"limit"`       // Number of items per page
+	TotalPages int `json:"total_pages"` // Total number of pages
+	TotalItems int `json:"total_items"` // Total number of items
 }
 
 type GetOneProductResponse struct {

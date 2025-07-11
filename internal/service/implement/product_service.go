@@ -1,6 +1,7 @@
 package serviceimplement
 
 import (
+	"math"
 	"strings"
 	"time"
 
@@ -74,10 +75,7 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 			Version:  inventory.Version,
 		}
 
-		// If lowStock filter is requested, check if this product should be excluded
-		if lowStock && inventory.Quantity > product.MinQuantity || lowStock && product.OperationType != entity.ProductOperationType.PURCHASE {
-			return nil, "" // Return nil to indicate this product should be filtered out
-		}
+		// LowStock filtering is now handled in the repository layer
 	}
 
 	// Get category info
@@ -334,6 +332,42 @@ func (s *ProductService) GetAll(ctx *gin.Context, categoryFilter string, operati
 
 	return &model.GetAllProductsResponse{
 		Products: productResponses,
+	}, ""
+}
+
+func (s *ProductService) GetAllWithPagination(ctx *gin.Context, categoryFilter string, operationTypeFilter string, searchTerm string, lowStock bool, page int, limit int, noBom bool, withPDF bool) (*model.GetAllProductsResponse, string) {
+	// Get products with pagination from repository
+	products, totalCount, err := s.productRepository.GetAllWithPaginationQuery(ctx, categoryFilter, operationTypeFilter, searchTerm, lowStock, page, limit, nil)
+	if err != nil {
+		log.Error("ProductService.GetAllWithPagination Error when get products: " + err.Error())
+		return nil, error_utils.ErrorCode.DB_DOWN
+	}
+
+	// Convert to response models with complete info
+	productResponses := make([]model.ProductResponse, 0, len(products))
+	for _, product := range products {
+		response, errCode := s.buildProductResponseWithOptions(ctx, &product, noBom, withPDF, false) // lowStock filtering is now done in repository
+		if errCode != "" {
+			log.Error("ProductService.GetAllWithPagination Error when build product response for product " + string(rune(product.ID)) + ": " + errCode)
+			continue
+		}
+
+		if response != nil {
+			productResponses = append(productResponses, *response)
+		}
+	}
+
+	// Calculate total pages
+	totalPages := int(math.Ceil(float64(totalCount) / float64(limit)))
+
+	return &model.GetAllProductsResponse{
+		Products: productResponses,
+		Pagination: model.PaginationInfo{
+			Page:       page,
+			Limit:      limit,
+			TotalPages: totalPages,
+			TotalItems: totalCount,
+		},
 	}, ""
 }
 

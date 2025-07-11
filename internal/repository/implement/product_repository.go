@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/pna/management-app-backend/internal/database"
@@ -64,6 +65,101 @@ func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter s
 	}
 
 	return products, nil
+}
+
+func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, categoryFilter string, operationTypeFilter string, searchTerm string, lowStock bool, page int, limit int, tx *sqlx.Tx) ([]entity.Product, int, error) {
+	var products []entity.Product
+	var totalCount int
+	var query string
+	var countQuery string
+	var args []interface{}
+	var conditions []string
+
+	// Base query with JOIN for inventory info when lowStock is needed
+	baseQuery := "FROM products p"
+	if lowStock {
+		baseQuery += " LEFT JOIN inventory i ON p.id = i.product_id"
+	}
+
+	// Build WHERE conditions dynamically
+	if categoryFilter != "" {
+		conditions = append(conditions, "p.category_id IN ("+categoryFilter+")")
+	}
+
+	if operationTypeFilter != "" {
+		conditions = append(conditions, "p.operation_type = ?")
+		args = append(args, operationTypeFilter)
+	}
+
+	// Add search condition using LIKE with multiple AND conditions for Vietnamese text
+	if searchTerm != "" {
+		searchTerm = strings.TrimSpace(searchTerm)
+		if searchTerm != "" {
+			// Split search term into words and create LIKE condition for each word
+			words := strings.Fields(searchTerm)
+			var likeConditions []string
+			for _, word := range words {
+				likeConditions = append(likeConditions, "p.name LIKE ?")
+				args = append(args, "%"+word+"%")
+			}
+			if len(likeConditions) > 0 {
+				conditions = append(conditions, "("+strings.Join(likeConditions, " AND ")+")")
+			}
+		}
+	}
+
+	// Add lowStock condition
+	if lowStock {
+		conditions = append(conditions, "p.operation_type = 'PURCHASE'")
+		conditions = append(conditions, "(i.quantity <= p.min_quantity OR i.quantity IS NULL)")
+	}
+
+	// Build WHERE clause
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = " WHERE " + conditions[0]
+		for i := 1; i < len(conditions); i++ {
+			whereClause += " AND " + conditions[i]
+		}
+	}
+
+	// Count query
+	countQuery = "SELECT COUNT(*) " + baseQuery + whereClause
+
+	// Main query with pagination and simple sorting
+	query = "SELECT p.* " + baseQuery + whereClause + " ORDER BY p.id LIMIT ? OFFSET ?"
+	queryArgs := append(args, limit, (page-1)*limit)
+
+	// Execute count query
+	if tx != nil {
+		err := tx.GetContext(ctx, &totalCount, countQuery, args...)
+		if err != nil {
+			return nil, 0, err
+		}
+	} else {
+		err := repo.db.GetContext(ctx, &totalCount, countQuery, args...)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
+
+	// Execute main query
+	var err error
+	if tx != nil {
+		err = tx.SelectContext(ctx, &products, query, queryArgs...)
+	} else {
+		err = repo.db.SelectContext(ctx, &products, query, queryArgs...)
+	}
+
+	if err != nil {
+		return nil, 0, err
+	}
+
+	if products == nil {
+		return []entity.Product{}, totalCount, nil
+	}
+
+	return products, totalCount, nil
 }
 
 func (repo *ProductRepository) GetOneByIDQuery(ctx context.Context, id int, tx *sqlx.Tx) (*entity.Product, error) {

@@ -78,7 +78,7 @@ func (h *ProductHandler) Update(ctx *gin.Context) {
 }
 
 // @Summary Get All Products
-// @Description Retrieve all products
+// @Description Retrieve all products with optional pagination and search
 // @Tags Products
 // @Produce json
 // @Param  Authorization header string true "Authorization: Bearer"
@@ -86,25 +86,62 @@ func (h *ProductHandler) Update(ctx *gin.Context) {
 // @Param operationType query string false "Operation type (e.g., 'PURCHASE', 'MANUFACTURE', 'PACKAGING')"
 // @Param noBom query bool false "Skip BOM information to improve performance"
 // @Param lowStock query bool false "Filter products with current inventory less than minimum quantity"
+// @Param search query string false "Search term for product name, description, or code"
+// @Param page query int false "Page number for pagination (1-based, default: 1)"
+// @Param limit query int false "Items per page (default: 20, max: 100)"
 // @Success 200 {object} httpcommon.HttpResponse[model.GetAllProductsResponse]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
 // @Router /products [get]
 func (h *ProductHandler) GetAll(ctx *gin.Context) {
-	// Get category filter from query parameter
+	// Get query parameters
 	categoryParam := ctx.Query("category")
 	operationType := ctx.Query("operationType")
 	noBom := ctx.Query("noBom") == "true"
 	withPDF := ctx.Query("withPDF") == "true"
 	lowStock := ctx.Query("lowStock") == "true"
+	searchTerm := ctx.Query("search")
 
-	response, errCode := h.productService.GetAll(ctx, categoryParam, operationType, noBom, withPDF, lowStock)
-	if errCode != "" {
-		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
-		ctx.JSON(statusCode, errResponse)
-		return
+	// Parse pagination parameters
+	pageStr := ctx.Query("page")
+	limitStr := ctx.Query("limit")
+
+	// Check if pagination is requested
+	if pageStr != "" || limitStr != "" {
+		// Use pagination
+		page := 1
+		limit := 20
+
+		if pageStr != "" {
+			if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
+				page = p
+			}
+		}
+
+		if limitStr != "" {
+			if l, err := strconv.Atoi(limitStr); err == nil && l > 0 && l <= 100 {
+				limit = l
+			}
+		}
+
+		response, errCode := h.productService.GetAllWithPagination(ctx, categoryParam, operationType, searchTerm, lowStock, page, limit, noBom, withPDF)
+		if errCode != "" {
+			statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
+			ctx.JSON(statusCode, errResponse)
+			return
+		}
+
+		ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(response))
+	} else {
+		// Use legacy method without pagination
+		response, errCode := h.productService.GetAll(ctx, categoryParam, operationType, noBom, withPDF, lowStock)
+		if errCode != "" {
+			statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
+			ctx.JSON(statusCode, errResponse)
+			return
+		}
+
+		ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(response))
 	}
-
-	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(response))
 }
 
 // @Summary Get Product by ID
