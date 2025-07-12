@@ -10,6 +10,7 @@ type Product struct {
 	Description   string  `db:"description"`    // Mô tả chi tiết sản phẩm
 	OperationType string  `db:"operation_type"` // Loại sản phẩm: MANUFACTURING hoặc PACKAGING
 	MinQuantity   int     `db:"min_quantity"`   // Số lượng tồn kho tối thiểu
+	HasBom        bool    `db:"has_bom"`        // Indicates if this product has a BOM as parent product
 }
 
 type productOperationType struct {

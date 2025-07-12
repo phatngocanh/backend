@@ -65,6 +65,7 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 		Description:   product.Description,
 		OperationType: product.OperationType,
 		MinQuantity:   product.MinQuantity,
+		HasBom:        product.HasBom,
 	}
 
 	// Get inventory info
@@ -101,77 +102,6 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 				Code:        unit.Code,
 				Description: unit.Description,
 			}
-		}
-	}
-
-	// Skip BOM info if noBom is true (for performance optimization)
-	if !noBom {
-		// Get BOM info (if this product can be built from other products)
-		bomEntries, err := s.bomRepository.GetByParentProductIDQuery(ctx, product.ID, nil)
-		if err == nil && len(bomEntries) > 0 {
-			bomComponents := make([]model.BomComponentResponse, len(bomEntries))
-			for i, bomEntry := range bomEntries {
-				// Get component product info
-				componentProduct, _ := s.productRepository.GetOneByIDQuery(ctx, bomEntry.ComponentProductID, nil)
-
-				bomComponents[i] = model.BomComponentResponse{
-					ID:                 bomEntry.ID,
-					ComponentProductID: bomEntry.ComponentProductID,
-					Quantity:           bomEntry.Quantity,
-				}
-
-				if componentProduct != nil {
-					// Get unit and category info for component
-					unitName := ""
-					categoryCode := ""
-
-					if componentProduct.UnitID != nil {
-						unit, _ := s.unitRepository.GetOneByIDQuery(ctx, *componentProduct.UnitID, nil)
-						if unit != nil {
-							unitName = unit.Name
-						}
-					}
-
-					if componentProduct.CategoryID != nil {
-						category, _ := s.categoryRepository.GetOneByIDQuery(ctx, *componentProduct.CategoryID, nil)
-						if category != nil {
-							categoryCode = category.Code
-						}
-					}
-
-					bomComponents[i].ComponentProduct = &model.ProductBomInfo{
-						ID:           componentProduct.ID,
-						Name:         componentProduct.Name,
-						Cost:         componentProduct.Cost,
-						UnitName:     unitName,
-						CategoryCode: categoryCode,
-					}
-				}
-			}
-
-			response.Bom = &model.ProductBOMInfo{
-				TotalComponents: len(bomComponents),
-				Components:      bomComponents,
-			}
-		}
-
-		// Get usage info (where this product is used as component)
-		usageEntries, err := s.bomRepository.GetByComponentProductIDQuery(ctx, product.ID, nil)
-		if err == nil && len(usageEntries) > 0 {
-			usageInfo := make([]model.ProductBOMUsage, len(usageEntries))
-			for i, usageEntry := range usageEntries {
-				parentProduct, _ := s.productRepository.GetOneByIDQuery(ctx, usageEntry.ParentProductID, nil)
-
-				usageInfo[i] = model.ProductBOMUsage{
-					ParentProductID: usageEntry.ParentProductID,
-					Quantity:        usageEntry.Quantity,
-				}
-
-				if parentProduct != nil {
-					usageInfo[i].ParentProductName = parentProduct.Name
-				}
-			}
-			response.UsedInBoms = usageInfo
 		}
 	}
 

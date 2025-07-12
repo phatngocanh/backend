@@ -37,6 +37,7 @@ type ProductResponse struct {
 	Bom           *ProductBOMInfo          `json:"bom,omitempty"`
 	UsedInBoms    []ProductBOMUsage        `json:"used_in_boms,omitempty"`
 	Images        []ProductImageResponse   `json:"images,omitempty"` // Danh sách hình ảnh sản phẩm
+	HasBom        bool                     `json:"has_bom"`          // Indicates if this product has a BOM as parent product
 }
 
 // BOM information when getting product details

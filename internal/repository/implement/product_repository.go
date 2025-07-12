@@ -29,7 +29,7 @@ func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter s
 
 	// Build WHERE conditions dynamically
 	if categoryFilter != "" {
-		conditions = append(conditions, "category_id IN ("+categoryFilter+")")
+		conditions = append(conditions, "p.category_id IN ("+categoryFilter+")")
 	}
 
 	if operationTypeFilter != "" {
@@ -42,21 +42,24 @@ func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter s
 				placeholders[i] = "?"
 				args = append(args, strings.TrimSpace(opType))
 			}
-			conditions = append(conditions, "operation_type IN ("+strings.Join(placeholders, ",")+")")
+			conditions = append(conditions, "p.operation_type IN ("+strings.Join(placeholders, ",")+")")
+		}
+	}
+
+	// Base query with LEFT JOIN to product_boms table
+	baseQuery := "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id"
+
+	// Build WHERE clause
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = " WHERE " + conditions[0]
+		for i := 1; i < len(conditions); i++ {
+			whereClause += " AND " + conditions[i]
 		}
 	}
 
 	// Construct the final query
-	if len(conditions) > 0 {
-		query = "SELECT * FROM products WHERE " + conditions[0]
-		for i := 1; i < len(conditions); i++ {
-			query += " AND " + conditions[i]
-		}
-	} else {
-		query = "SELECT * FROM products"
-	}
-
-	query += " ORDER BY id"
+	query = baseQuery + whereClause + " GROUP BY p.id ORDER BY p.id"
 
 	var err error
 	if tx != nil {
@@ -84,8 +87,8 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 	var args []interface{}
 	var conditions []string
 
-	// Base query with JOIN for inventory info when lowStock is needed
-	baseQuery := "FROM products p"
+	// Base query with JOIN for inventory info when lowStock is needed and BOM info
+	baseQuery := "FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id"
 	if lowStock {
 		baseQuery += " LEFT JOIN inventory i ON p.id = i.product_id"
 	}
@@ -141,11 +144,11 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 		}
 	}
 
-	// Count query
-	countQuery = "SELECT COUNT(*) " + baseQuery + whereClause
+	// Count query - count distinct products
+	countQuery = "SELECT COUNT(DISTINCT p.id) " + baseQuery + whereClause
 
 	// Main query with pagination and simple sorting
-	query = "SELECT p.* " + baseQuery + whereClause + " ORDER BY p.id LIMIT ? OFFSET ?"
+	query = "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom " + baseQuery + whereClause + " GROUP BY p.id ORDER BY p.id LIMIT ? OFFSET ?"
 	queryArgs := append(args, limit, (page-1)*limit)
 
 	// Execute count query
