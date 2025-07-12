@@ -80,15 +80,38 @@ func (h *ProductBomHandler) UpdateProductBom(ctx *gin.Context) {
 }
 
 // @Summary Get All Product BOMs
-// @Description Retrieve all Bills of Materials (BOMs) in the system, grouped by parent product
+// @Description Retrieve all Bills of Materials (BOMs) in the system with pagination and search functionality
 // @Tags BOMs
 // @Produce json
 // @Param Authorization header string true "Authorization: Bearer"
-// @Success 200 {object} httpcommon.HttpResponse[model.GetAllProductBomsResponse]
+// @Param page query int false "Page number (default: 1)"
+// @Param limit query int false "Items per page (default: 10, max: 100)"
+// @Param search query string false "Search term for product names"
+// @Success 200 {object} httpcommon.HttpResponse[model.GetAllProductBomsWithPaginationResponse]
+// @Failure 400 {object} httpcommon.HttpResponse[any]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
 // @Router /boms [get]
 func (h *ProductBomHandler) GetAllProductBoms(ctx *gin.Context) {
-	result, errorCode := h.bomService.GetAll(ctx)
+	// Parse pagination parameters
+	page := 1
+	limit := 10
+
+	if pageStr := ctx.Query("page"); pageStr != "" {
+		if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
+			page = p
+		}
+	}
+
+	if limitStr := ctx.Query("limit"); limitStr != "" {
+		if l, err := strconv.Atoi(limitStr); err == nil && l > 0 && l <= 100 {
+			limit = l
+		}
+	}
+
+	// Get search term
+	searchTerm := ctx.Query("search")
+
+	result, errorCode := h.bomService.GetAll(ctx, searchTerm, page, limit)
 	if errorCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errorCode, "")
 		ctx.JSON(statusCode, errResponse)

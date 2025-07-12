@@ -83,7 +83,7 @@ func (h *ProductHandler) Update(ctx *gin.Context) {
 // @Produce json
 // @Param  Authorization header string true "Authorization: Bearer"
 // @Param category query string false "Category IDs comma-separated (e.g., 1,2,3)"
-// @Param operationType query string false "Operation type (e.g., 'PURCHASE', 'MANUFACTURE', 'PACKAGING')"
+// @Param operationType query string false "Operation types comma-separated (e.g., 'PURCHASE', 'MANUFACTURING,PACKAGING')"
 // @Param noBom query bool false "Skip BOM information to improve performance"
 // @Param lowStock query bool false "Filter products with current inventory less than minimum quantity"
 // @Param search query string false "Search term for product name, description, or code"

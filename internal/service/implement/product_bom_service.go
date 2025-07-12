@@ -69,17 +69,41 @@ func (s *ProductBomService) buildProductBomInfo(ctx *gin.Context, product *entit
 		}
 	}
 
+	// Get product images
 	productImages, err := s.productImageRepository.GetByProductIDQuery(ctx, product.ID, nil)
 	if err != nil {
 		log.Error("ProductBomService.buildProductBomInfo Error when get product images: " + err.Error())
 	}
 
+	// Process images - follow the same pattern as products service
 	var productImageUrl *string
+	imageResponses := make([]model.ProductImageResponse, 0)
+
 	if len(productImages) > 0 {
-		imageKey := productImages[0].ImageKey
-		imageUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 10*time.Minute)
-		if err == nil {
-			productImageUrl = &imageUrl
+		for _, image := range productImages {
+			// Generate signed URL for response
+			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 10*time.Minute)
+			if err != nil {
+				log.Error("ProductBomService.buildProductBomInfo Error generating signed URL: " + err.Error())
+				continue
+			}
+
+			// Skip PDF files - follow the same pattern as products service
+			if strings.HasSuffix(image.ImageKey, ".pdf") {
+				continue
+			}
+
+			// Set first image as the main image URL for backward compatibility
+			if productImageUrl == nil {
+				productImageUrl = &signedURL
+			}
+
+			imageResponses = append(imageResponses, model.ProductImageResponse{
+				ID:        image.ID,
+				ProductID: image.ProductID,
+				ImageURL:  signedURL,
+				ImageKey:  image.ImageKey,
+			})
 		}
 	}
 
@@ -91,6 +115,7 @@ func (s *ProductBomService) buildProductBomInfo(ctx *gin.Context, product *entit
 		CategoryCode:  categoryCode,
 		OperationType: product.OperationType,
 		ImageURL:      productImageUrl,
+		Images:        imageResponses,
 	}
 }
 
@@ -263,23 +288,45 @@ func (s *ProductBomService) Update(ctx *gin.Context, request model.UpdateProduct
 	return response, ""
 }
 
-func (s *ProductBomService) GetAll(ctx *gin.Context) (*model.GetAllProductBomsResponse, string) {
-	// Get all BOM entries
-	allBoms, err := s.bomRepository.GetAllQuery(ctx, nil)
+func (s *ProductBomService) GetAll(ctx *gin.Context, searchTerm string, page, limit int) (*model.GetAllProductBomsWithPaginationResponse, string) {
+	// Default pagination values
+	if page <= 0 {
+		page = 1
+	}
+	if limit <= 0 {
+		limit = 10
+	}
+	if limit > 100 {
+		limit = 100
+	}
+
+	// Use pagination query with search
+	allBoms, totalCount, err := s.bomRepository.GetAllWithPaginationQuery(ctx, searchTerm, page, limit, nil)
 	if err != nil {
 		log.Error("ProductBomService.GetAll Error when get boms: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN
 	}
 
-	// Group BOM entries by parent product ID
+	// Group BOM entries by parent product ID while preserving order
 	bomMap := make(map[int][]entity.ProductBom)
+	var parentProductIDsOrder []int // Track the order of parent product IDs
+	seenParents := make(map[int]bool)
+
 	for _, bom := range allBoms {
 		bomMap[bom.ParentProductID] = append(bomMap[bom.ParentProductID], bom)
+
+		// Track order of parent product IDs as they first appear
+		if !seenParents[bom.ParentProductID] {
+			parentProductIDsOrder = append(parentProductIDsOrder, bom.ParentProductID)
+			seenParents[bom.ParentProductID] = true
+		}
 	}
 
-	// Convert to response models
-	bomResponses := make([]model.ProductBomResponse, 0, len(bomMap))
-	for parentProductID, components := range bomMap {
+	// Convert to response models with tree structure in the correct order
+	bomResponses := make([]model.ProductBomWithTreeResponse, 0, len(parentProductIDsOrder))
+	for _, parentProductID := range parentProductIDsOrder {
+		components := bomMap[parentProductID]
+
 		// Get parent product info
 		parentProduct, _ := s.productRepository.GetOneByIDQuery(ctx, parentProductID, nil)
 
@@ -300,31 +347,22 @@ func (s *ProductBomService) GetAll(ctx *gin.Context) (*model.GetAllProductBomsRe
 			}
 		}
 
-		images, err := s.productImageRepository.GetByProductIDQuery(ctx, parentProductID, nil)
-		if err != nil {
-			log.Error("ProductBomService.GetAll Error when get product images: " + err.Error())
-		}
-
-		// get the first image that is not a pdf
-		var imageUrl *string
-		if len(images) > 0 {
-			for _, image := range images {
-				if !strings.HasSuffix(image.ImageKey, ".pdf") {
-					imageKey := image.ImageKey
-					signedUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 10*time.Minute)
-					if err == nil {
-						imageUrl = &signedUrl
-					}
-					break
-				}
+		// Build component tree
+		componentTree := make([]model.ComponentTreeNode, 0)
+		if parentProduct != nil {
+			tree, err := s.buildComponentTree(ctx, parentProduct, 1, 0)
+			if err != nil {
+				log.Error("ProductBomService.GetAll Error when build component tree: " + err.Error())
+			} else {
+				componentTree = tree
 			}
 		}
 
-		bomResponse := model.ProductBomResponse{
+		bomResponse := model.ProductBomWithTreeResponse{
 			ParentProductID: parentProductID,
-			ImageURL:        imageUrl,
 			Components:      bomComponents,
 			TotalComponents: len(bomComponents),
+			ComponentTree:   componentTree,
 		}
 
 		if parentProduct != nil {
@@ -334,9 +372,94 @@ func (s *ProductBomService) GetAll(ctx *gin.Context) (*model.GetAllProductBomsRe
 		bomResponses = append(bomResponses, bomResponse)
 	}
 
-	return &model.GetAllProductBomsResponse{
+	// Calculate pagination info
+	totalPages := (totalCount + limit - 1) / limit
+	if totalPages <= 0 {
+		totalPages = 1
+	}
+
+	return &model.GetAllProductBomsWithPaginationResponse{
 		Boms: bomResponses,
+		Pagination: model.PaginationInfo{
+			Page:       page,
+			TotalPages: totalPages,
+			TotalItems: totalCount,
+			Limit:      limit,
+		},
 	}, ""
+}
+
+// GetAllWithPagination method is now deprecated - use GetAll with pagination parameters instead
+func (s *ProductBomService) GetAllWithPagination(ctx *gin.Context, page, limit int) (*model.GetAllProductBomsWithPaginationResponse, string) {
+	return s.GetAll(ctx, "", page, limit)
+}
+
+// buildComponentTree recursively builds a component tree for a given product
+func (s *ProductBomService) buildComponentTree(ctx *gin.Context, product *entity.Product, quantity int, level int) ([]model.ComponentTreeNode, error) {
+	if product == nil {
+		return []model.ComponentTreeNode{}, nil
+	}
+
+	// Get BOM components for this product
+	boms, err := s.bomRepository.GetByParentProductIDQuery(ctx, product.ID, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(boms) == 0 {
+		// This is a leaf node (no components)
+		return []model.ComponentTreeNode{}, nil
+	}
+
+	componentNodes := make([]model.ComponentTreeNode, len(boms))
+	for i, bom := range boms {
+		// Get component product info
+		componentProduct, err := s.productRepository.GetOneByIDQuery(ctx, bom.ComponentProductID, nil)
+		if err != nil {
+			log.Error("ProductBomService.buildComponentTree Error when get component product: " + err.Error())
+			continue
+		}
+
+		if componentProduct == nil {
+			continue
+		}
+
+		// Build product info
+		productInfo := s.buildProductBomInfo(ctx, componentProduct)
+
+		// Calculate total quantity needed
+		totalQuantity := bom.Quantity * quantity
+
+		// Create component node
+		componentNode := model.ComponentTreeNode{
+			ID:            componentProduct.ID,
+			Name:          componentProduct.Name,
+			OperationType: componentProduct.OperationType,
+			Quantity:      totalQuantity,
+			Cost:          componentProduct.Cost,
+			Level:         level,
+		}
+
+		if productInfo != nil {
+			componentNode.UnitName = productInfo.UnitName
+			componentNode.ImageURL = productInfo.ImageURL
+			componentNode.Images = productInfo.Images
+		}
+
+		// Recursively build sub-components for MANUFACTURING and PACKAGING products
+		if componentProduct.OperationType == "MANUFACTURING" || componentProduct.OperationType == "PACKAGING" {
+			subComponents, err := s.buildComponentTree(ctx, componentProduct, totalQuantity, level+1)
+			if err != nil {
+				log.Error("ProductBomService.buildComponentTree Error when build sub-components: " + err.Error())
+			} else {
+				componentNode.Components = subComponents
+			}
+		}
+
+		componentNodes[i] = componentNode
+	}
+
+	return componentNodes, nil
 }
 
 func (s *ProductBomService) GetByParentProductID(ctx *gin.Context, parentProductID int) (*model.GetOneProductBomResponse, string) {

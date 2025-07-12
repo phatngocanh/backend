@@ -9,6 +9,7 @@ import (
 
 type ProductBomRepository interface {
 	GetAllQuery(ctx context.Context, tx *sqlx.Tx) ([]entity.ProductBom, error)
+	GetAllWithPaginationQuery(ctx context.Context, searchTerm string, page int, limit int, tx *sqlx.Tx) ([]entity.ProductBom, int, error)
 	GetOneByIDQuery(ctx context.Context, id int, tx *sqlx.Tx) (*entity.ProductBom, error)
 	GetByParentProductIDQuery(ctx context.Context, parentProductID int, tx *sqlx.Tx) ([]entity.ProductBom, error)
 	GetByComponentProductIDQuery(ctx context.Context, componentProductID int, tx *sqlx.Tx) ([]entity.ProductBom, error)

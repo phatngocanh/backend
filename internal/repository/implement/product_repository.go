@@ -33,8 +33,17 @@ func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter s
 	}
 
 	if operationTypeFilter != "" {
-		conditions = append(conditions, "operation_type = ?")
-		args = append(args, operationTypeFilter)
+		// Split comma-separated operation types
+		operationTypes := strings.Split(operationTypeFilter, ",")
+		if len(operationTypes) > 0 {
+			// Create placeholders for IN query
+			placeholders := make([]string, len(operationTypes))
+			for i, opType := range operationTypes {
+				placeholders[i] = "?"
+				args = append(args, strings.TrimSpace(opType))
+			}
+			conditions = append(conditions, "operation_type IN ("+strings.Join(placeholders, ",")+")")
+		}
 	}
 
 	// Construct the final query
@@ -87,8 +96,17 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 	}
 
 	if operationTypeFilter != "" {
-		conditions = append(conditions, "p.operation_type = ?")
-		args = append(args, operationTypeFilter)
+		// Split comma-separated operation types
+		operationTypes := strings.Split(operationTypeFilter, ",")
+		if len(operationTypes) > 0 {
+			// Create placeholders for IN query
+			placeholders := make([]string, len(operationTypes))
+			for i, opType := range operationTypes {
+				placeholders[i] = "?"
+				args = append(args, strings.TrimSpace(opType))
+			}
+			conditions = append(conditions, "p.operation_type IN ("+strings.Join(placeholders, ",")+")")
+		}
 	}
 
 	// Add search condition using LIKE with multiple AND conditions for Vietnamese text

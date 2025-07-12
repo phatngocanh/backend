@@ -39,18 +39,48 @@ type GetAllProductBomsResponse struct {
 	Boms []ProductBomResponse `json:"boms"`
 }
 
+// Paginated BOM response
+type GetAllProductBomsWithPaginationResponse struct {
+	Boms       []ProductBomWithTreeResponse `json:"boms"`
+	Pagination PaginationInfo               `json:"pagination"`
+}
+
+// BOM response with tree structure
+type ProductBomWithTreeResponse struct {
+	ParentProductID int                    `json:"parent_product_id"`        // ID sản phẩm thành phẩm
+	ParentProduct   *ProductBomInfo        `json:"parent_product,omitempty"` // Thông tin sản phẩm thành phẩm
+	Components      []BomComponentResponse `json:"components"`               // Danh sách nguyên liệu
+	TotalComponents int                    `json:"total_components"`         // Tổng số loại nguyên liệu
+	ComponentTree   []ComponentTreeNode    `json:"component_tree"`           // Cây thành phần đầy đủ
+}
+
+// Component tree node for recursive structure
+type ComponentTreeNode struct {
+	ID            int                    `json:"id"`                   // ID sản phẩm
+	Name          string                 `json:"name"`                 // Tên sản phẩm
+	OperationType string                 `json:"operation_type"`       // Loại hoạt động
+	Quantity      int                    `json:"quantity"`             // Số lượng
+	UnitName      string                 `json:"unit_name"`            // Tên đơn vị tính
+	Cost          float64                `json:"cost"`                 // Giá vốn
+	Level         int                    `json:"level"`                // Cấp độ trong cây (0 = root)
+	ImageURL      *string                `json:"image_url"`            // URL hình ảnh (deprecated, use Images instead)
+	Images        []ProductImageResponse `json:"images"`               // Danh sách hình ảnh sản phẩm
+	Components    []ComponentTreeNode    `json:"components,omitempty"` // Thành phần con
+}
+
 type GetOneProductBomResponse struct {
 	Bom ProductBomResponse `json:"bom"`
 }
 
 type ProductBomInfo struct {
-	ID            int     `json:"id"`             // ID sản phẩm
-	Name          string  `json:"name"`           // Tên sản phẩm
-	Cost          float64 `json:"cost"`           // Giá vốn
-	UnitName      string  `json:"unit_name"`      // Tên đơn vị tính (VD: "thùng", "cái", "ml")
-	CategoryCode  string  `json:"category_code"`  // Mã danh mục (VD: "hoa-chat", "nhan")
-	OperationType string  `json:"operation_type"` // Loại hoạt động (VD: "sản xuất", "bán hàng")
-	ImageURL      *string `json:"image_url"`      // URL hình ảnh sản phẩm
+	ID            int                    `json:"id"`             // ID sản phẩm
+	Name          string                 `json:"name"`           // Tên sản phẩm
+	Cost          float64                `json:"cost"`           // Giá vốn
+	UnitName      string                 `json:"unit_name"`      // Tên đơn vị tính (VD: "thùng", "cái", "ml")
+	CategoryCode  string                 `json:"category_code"`  // Mã danh mục (VD: "hoa-chat", "nhan")
+	OperationType string                 `json:"operation_type"` // Loại hoạt động (VD: "sản xuất", "bán hàng")
+	ImageURL      *string                `json:"image_url"`      // URL hình ảnh sản phẩm (deprecated, use Images instead)
+	Images        []ProductImageResponse `json:"images"`         // Danh sách hình ảnh sản phẩm
 }
 
 // Material requirement calculation request
