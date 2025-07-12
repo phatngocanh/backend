@@ -77,7 +77,7 @@ func (s *ProductBomService) buildProductBomInfo(ctx *gin.Context, product *entit
 	var productImageUrl *string
 	if len(productImages) > 0 {
 		imageKey := productImages[0].ImageKey
-		imageUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 20*time.Second)
+		imageUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 10*time.Minute)
 		if err == nil {
 			productImageUrl = &imageUrl
 		}
@@ -311,7 +311,7 @@ func (s *ProductBomService) GetAll(ctx *gin.Context) (*model.GetAllProductBomsRe
 			for _, image := range images {
 				if !strings.HasSuffix(image.ImageKey, ".pdf") {
 					imageKey := image.ImageKey
-					signedUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 20*time.Second)
+					signedUrl, err := s.s3Service.GenerateSignedDownloadURL(ctx, imageKey, 10*time.Minute)
 					if err == nil {
 						imageUrl = &signedUrl
 					}
