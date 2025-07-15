@@ -173,3 +173,33 @@ func (h *ProductHandler) GetOne(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(response))
 }
+
+// @Summary Delete Product
+// @Description Delete a product by its ID
+// @Tags Products
+// @Produce json
+// @Param  Authorization header string true "Authorization: Bearer"
+// @Param id path int true "Product ID"
+// @Success 200 {object} httpcommon.HttpResponse[any]
+// @Failure 400 {object} httpcommon.HttpResponse[any]
+// @Failure 404 {object} httpcommon.HttpResponse[any]
+// @Failure 500 {object} httpcommon.HttpResponse[any]
+// @Router /products/{productId} [delete]
+func (h *ProductHandler) Delete(ctx *gin.Context) {
+	idStr := ctx.Param("productId")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "id")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	errCode := h.productService.Delete(ctx, id)
+	if errCode != "" {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	ctx.JSON(http.StatusNoContent, nil)
+}

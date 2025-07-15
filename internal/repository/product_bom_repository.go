@@ -16,4 +16,5 @@ type ProductBomRepository interface {
 	CreateCommand(ctx context.Context, bom *entity.ProductBom, tx *sqlx.Tx) error
 	UpdateCommand(ctx context.Context, bom *entity.ProductBom, tx *sqlx.Tx) error
 	DeleteCommand(ctx context.Context, id int, tx *sqlx.Tx) error
+	DeleteByParentOrComponentProductIDCommand(ctx context.Context, parentProductID int, componentProductID int, tx *sqlx.Tx) error
 }

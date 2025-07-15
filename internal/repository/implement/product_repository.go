@@ -47,7 +47,7 @@ func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter s
 	}
 
 	// Base query with LEFT JOIN to product_boms table
-	baseQuery := "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id"
+	baseQuery := "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id AND p.deleted_at IS NULL"
 
 	// Build WHERE clause
 	whereClause := ""
@@ -88,7 +88,7 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 	var conditions []string
 
 	// Base query with JOIN for inventory info when lowStock is needed and BOM info
-	baseQuery := "FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id"
+	baseQuery := "FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id AND p.deleted_at IS NULL"
 	if lowStock {
 		baseQuery += " LEFT JOIN inventory i ON p.id = i.product_id"
 	}
@@ -253,5 +253,16 @@ func (repo *ProductRepository) UpdateCommand(ctx context.Context, product *entit
 		return err
 	}
 	_, err := repo.db.NamedExecContext(ctx, updateQuery, product)
+	return err
+}
+
+func (repo *ProductRepository) SoftDeleteCommand(ctx context.Context, id int, tx *sqlx.Tx) error {
+	deleteQuery := `UPDATE products SET deleted_at = current_timestamp() WHERE id = ?`
+
+	if tx != nil {
+		_, err := tx.ExecContext(ctx, deleteQuery, id)
+		return err
+	}
+	_, err := repo.db.ExecContext(ctx, deleteQuery, id)
 	return err
 }

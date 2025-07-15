@@ -262,3 +262,14 @@ func (repo *ProductBomRepository) DeleteCommand(ctx context.Context, id int, tx 
 	_, err := repo.db.ExecContext(ctx, deleteQuery, id)
 	return err
 }
+
+func (repo *ProductBomRepository) DeleteByParentOrComponentProductIDCommand(ctx context.Context, parentProductID int, componentProductID int, tx *sqlx.Tx) error {
+	deleteQuery := `DELETE FROM product_boms WHERE parent_product_id = ? OR component_product_id = ?`
+
+	if tx != nil {
+		_, err := tx.ExecContext(ctx, deleteQuery, parentProductID, componentProductID)
+		return err
+	}
+	_, err := repo.db.ExecContext(ctx, deleteQuery, parentProductID, componentProductID)
+	return err
+}

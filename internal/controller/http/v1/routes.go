@@ -53,6 +53,7 @@ func MapRoutes(router *gin.Engine,
 			products.GET("/:productId/inventories/histories", authMiddleware.VerifyAccessToken, inventoryHistoryHandler.GetAll)
 			products.POST("/:productId/images/upload-url", authMiddleware.VerifyAccessToken, productImageHandler.GenerateSignedUploadURL)
 			products.DELETE("/:productId/images/:imageId", authMiddleware.VerifyAccessToken, productImageHandler.DeleteImage)
+			products.DELETE("/:productId", authMiddleware.VerifyAccessToken, productHandler.Delete)
 		}
 		boms := v1.Group("/boms")
 		{

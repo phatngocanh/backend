@@ -323,3 +323,35 @@ func (s *ProductService) GetOne(ctx *gin.Context, id int) (*model.GetOneProductR
 		Product: *response,
 	}, ""
 }
+
+func (s *ProductService) Delete(ctx *gin.Context, id int) string {
+	tx, err := s.unitOfWork.Begin(ctx)
+	if err != nil {
+		log.Error("ProductService.Delete Error when begin transaction: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	defer func() {
+		if rollbackErr := s.unitOfWork.Rollback(tx); rollbackErr != nil {
+			log.Error("ProductService.Delete Error when rollback transaction: " + rollbackErr.Error())
+		}
+	}()
+
+	// Soft delete product
+	err = s.productRepository.SoftDeleteCommand(ctx, id, tx)
+	if err != nil {
+		log.Error("ProductService.Delete Error when delete product: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	// Hard delete product BOMs
+	err = s.bomRepository.DeleteByParentOrComponentProductIDCommand(ctx, id, id, tx)
+	if err != nil {
+		log.Error("ProductService.Delete Error when delete product BOMs: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	tx.Commit()
+
+	return ""
+}
