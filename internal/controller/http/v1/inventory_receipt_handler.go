@@ -2,6 +2,7 @@ package v1
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	httpcommon "github.com/pna/management-app-backend/internal/domain/http_common"
@@ -78,7 +79,7 @@ func (h *InventoryReceiptHandler) GetAll(ctx *gin.Context) {
 // @Failure 400 {object} httpcommon.HttpResponse[any]
 // @Failure 404 {object} httpcommon.HttpResponse[any]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
-// @Router /inventory-receipts/{receiptCode} [get]
+// @Router /inventory-receipts/by-code/{code} [get]
 func (h *InventoryReceiptHandler) GetOne(ctx *gin.Context) {
 	code := ctx.Param("receiptCode")
 	if code == "" {
@@ -87,7 +88,36 @@ func (h *InventoryReceiptHandler) GetOne(ctx *gin.Context) {
 		return
 	}
 
-	response, errCode := h.inventoryReceiptService.GetByCode(ctx, code)
+	response, errCode := h.inventoryReceiptService.GetOneByCode(ctx, code)
+	if errCode != "" {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(response))
+}
+
+// @Summary Get Inventory Receipt by Code
+// @Description Retrieve an inventory receipt by its code with all related items
+// @Tags Inventory Receipts
+// @Produce json
+// @Param  Authorization header string true "Authorization: Bearer"
+// @Param code path string true "Inventory Receipt Code"
+// @Success 200 {object} httpcommon.HttpResponse[model.GetOneInventoryReceiptResponse]
+// @Failure 400 {object} httpcommon.HttpResponse[any]
+// @Failure 404 {object} httpcommon.HttpResponse[any]
+// @Failure 500 {object} httpcommon.HttpResponse[any]
+// @Router /inventory-receipts/{receiptId} [get]
+func (h *InventoryReceiptHandler) GetOneByID(ctx *gin.Context) {
+	receiptId, err := strconv.Atoi(ctx.Param("receiptId"))
+	if err != nil {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "receiptId")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	response, errCode := h.inventoryReceiptService.GetOne(ctx, receiptId)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)

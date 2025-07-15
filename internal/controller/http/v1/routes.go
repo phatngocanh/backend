@@ -102,7 +102,8 @@ func MapRoutes(router *gin.Engine,
 		{
 			inventoryReceipts.POST("", authMiddleware.VerifyAccessToken, inventoryReceiptHandler.Create)
 			inventoryReceipts.GET("", authMiddleware.VerifyAccessToken, inventoryReceiptHandler.GetAll)
-			inventoryReceipts.GET("/:receiptCode", authMiddleware.VerifyAccessToken, inventoryReceiptHandler.GetOne)
+			inventoryReceipts.GET("/by-code/:receiptCode", authMiddleware.VerifyAccessToken, inventoryReceiptHandler.GetOne)
+			inventoryReceipts.GET("/:receiptId", authMiddleware.VerifyAccessToken, inventoryReceiptHandler.GetOneByID)
 		}
 		statistics := v1.Group("/statistics")
 		{
