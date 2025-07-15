@@ -82,7 +82,7 @@ func (s *ProductBomService) buildProductBomInfo(ctx *gin.Context, product *entit
 	if len(productImages) > 0 {
 		for _, image := range productImages {
 			// Generate signed URL for response
-			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 10*time.Minute)
+			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 20*time.Second)
 			if err != nil {
 				log.Error("ProductBomService.buildProductBomInfo Error generating signed URL: " + err.Error())
 				continue

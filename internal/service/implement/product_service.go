@@ -111,7 +111,7 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 		imageResponses := make([]model.ProductImageResponse, 0)
 		for _, image := range images {
 			// Generate signed URL for response
-			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 10*time.Minute)
+			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 20*time.Second)
 			if err != nil {
 				log.Error("ProductService.buildProductResponse Error generating signed URL: " + err.Error())
 				signedURL = "" // Continue without signed URL
