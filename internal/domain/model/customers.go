@@ -7,9 +7,10 @@ type CreateCustomerRequest struct {
 }
 
 type UpdateCustomerRequest struct {
-	Name    string `json:"name"`    // Tên khách hàng
-	Phone   string `json:"phone"`   // Số điện thoại
-	Address string `json:"address"` // Địa chỉ
+	ID      int    `json:"id" binding:"required"` // ID khách hàng
+	Name    string `json:"name"`                  // Tên khách hàng
+	Phone   string `json:"phone"`                 // Số điện thoại
+	Address string `json:"address"`               // Địa chỉ
 }
 
 type CustomerResponse struct {

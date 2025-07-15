@@ -149,22 +149,16 @@ func (h *ProductHandler) GetAll(ctx *gin.Context) {
 // @Tags Products
 // @Produce json
 // @Param  Authorization header string true "Authorization: Bearer"
-// @Param id path int true "Product ID"
+// @Param productCode path string true "Product Code"
 // @Success 200 {object} httpcommon.HttpResponse[model.GetOneProductResponse]
 // @Failure 400 {object} httpcommon.HttpResponse[any]
 // @Failure 404 {object} httpcommon.HttpResponse[any]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
-// @Router /products/{productId} [get]
+// @Router /products/{productCode} [get]
 func (h *ProductHandler) GetOne(ctx *gin.Context) {
-	idStr := ctx.Param("productId")
-	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "id")
-		ctx.JSON(statusCode, errResponse)
-		return
-	}
+	productCode := ctx.Param("productId")
 
-	response, errCode := h.productService.GetOne(ctx, id)
+	response, errCode := h.productService.GetOne(ctx, productCode)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)

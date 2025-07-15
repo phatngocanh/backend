@@ -61,16 +61,14 @@ func (h *CustomerHandler) Create(ctx *gin.Context) {
 // @Failure 400 {object} httpcommon.HttpResponse[any]
 // @Failure 404 {object} httpcommon.HttpResponse[any]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
-// @Router /customers/{customerId} [put]
+// @Router /customers [put]
 func (h *CustomerHandler) Update(ctx *gin.Context) {
-	customerCode := ctx.Param("customerCode")
-
 	var request model.UpdateCustomerRequest
 	if err := validation.BindJsonAndValidate(ctx, &request); err != nil {
 		return
 	}
 
-	response, errCode := h.customerService.Update(ctx, customerCode, request)
+	response, errCode := h.customerService.Update(ctx, request)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)

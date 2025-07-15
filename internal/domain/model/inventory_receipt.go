@@ -20,6 +20,7 @@ type InventoryReceiptItemResponse struct {
 	ID                 int       `json:"id"`
 	InventoryReceiptID int       `json:"inventory_receipt_id"`
 	ProductID          int       `json:"product_id"`
+	ProductCode        string    `json:"product_code"`
 	Quantity           int       `json:"quantity"`
 	UnitCost           *float64  `json:"unit_cost"`
 	Notes              *string   `json:"notes"`

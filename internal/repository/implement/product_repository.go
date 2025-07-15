@@ -261,3 +261,23 @@ func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter s
 
 	return products, nil
 }
+
+func (repo *ProductRepository) GetOneByCodeQuery(ctx context.Context, code string, tx *sqlx.Tx) (*entity.Product, error) {
+	var product entity.Product
+	query := "SELECT * FROM products WHERE code = ? AND deleted_at IS NULL"
+	var err error
+
+	if tx != nil {
+		err = tx.GetContext(ctx, &product, query, code)
+	} else {
+		err = repo.db.GetContext(ctx, &product, query, code)
+	}
+
+	if err != nil {
+		if err.Error() == error_utils.SystemErrorMessage.SqlxNoRow {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &product, nil
+}

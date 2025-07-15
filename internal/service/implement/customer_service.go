@@ -68,9 +68,9 @@ func (s *CustomerService) Create(ctx *gin.Context, request model.CreateCustomerR
 	}, ""
 }
 
-func (s *CustomerService) Update(ctx *gin.Context, customerCode string, request model.UpdateCustomerRequest) (*model.CustomerResponse, string) {
+func (s *CustomerService) Update(ctx *gin.Context, request model.UpdateCustomerRequest) (*model.CustomerResponse, string) {
 	// Check if customer exists
-	existingCustomer, err := s.customerRepository.GetOneByCodeQuery(ctx, customerCode, nil)
+	existingCustomer, err := s.customerRepository.GetOneByIDQuery(ctx, request.ID, nil)
 	if err != nil {
 		log.Error("CustomerService.Update Error when get customer: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN

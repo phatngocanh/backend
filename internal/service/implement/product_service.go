@@ -301,9 +301,9 @@ func (s *ProductService) GetAllWithPagination(ctx *gin.Context, categoryFilter s
 	}, ""
 }
 
-func (s *ProductService) GetOne(ctx *gin.Context, id int) (*model.GetOneProductResponse, string) {
+func (s *ProductService) GetOne(ctx *gin.Context, productCode string) (*model.GetOneProductResponse, string) {
 	// Get product by ID
-	product, err := s.productRepository.GetOneByIDQuery(ctx, id, nil)
+	product, err := s.productRepository.GetOneByCodeQuery(ctx, productCode, nil)
 	if err != nil {
 		log.Error("ProductService.GetOne Error when get product: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN

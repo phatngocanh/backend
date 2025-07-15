@@ -182,6 +182,7 @@ func (s *InventoryReceiptService) Create(ctx *gin.Context, request model.CreateI
 			ID:                 receiptItem.ID,
 			InventoryReceiptID: receiptItem.InventoryReceiptID,
 			ProductID:          receiptItem.ProductID,
+			ProductCode:        product.Code,
 			Quantity:           receiptItem.Quantity,
 			UnitCost:           receiptItem.UnitCost,
 			Notes:              receiptItem.Notes,
@@ -262,10 +263,18 @@ func (s *InventoryReceiptService) GetOne(ctx *gin.Context, id int) (*model.GetOn
 	// Convert items to response models
 	itemResponses := make([]model.InventoryReceiptItemResponse, len(receiptItems))
 	for i, item := range receiptItems {
+		// Get product to include product code
+		product, err := s.productRepository.GetOneByIDQuery(ctx, item.ProductID, nil)
+		productCode := ""
+		if err == nil && product != nil {
+			productCode = product.Code
+		}
+
 		itemResponses[i] = model.InventoryReceiptItemResponse{
 			ID:                 item.ID,
 			InventoryReceiptID: item.InventoryReceiptID,
 			ProductID:          item.ProductID,
+			ProductCode:        productCode,
 			Quantity:           item.Quantity,
 			UnitCost:           item.UnitCost,
 			Notes:              item.Notes,
@@ -312,10 +321,18 @@ func (s *InventoryReceiptService) GetByCode(ctx *gin.Context, code string) (*mod
 	// Convert items to response models
 	itemResponses := make([]model.InventoryReceiptItemResponse, len(receiptItems))
 	for i, item := range receiptItems {
+		// Get product to include product code
+		product, err := s.productRepository.GetOneByIDQuery(ctx, item.ProductID, nil)
+		productCode := ""
+		if err == nil && product != nil {
+			productCode = product.Code
+		}
+
 		itemResponses[i] = model.InventoryReceiptItemResponse{
 			ID:                 item.ID,
 			InventoryReceiptID: item.InventoryReceiptID,
 			ProductID:          item.ProductID,
+			ProductCode:        productCode,
 			Quantity:           item.Quantity,
 			UnitCost:           item.UnitCost,
 			Notes:              item.Notes,
