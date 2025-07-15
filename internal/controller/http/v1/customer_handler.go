@@ -208,3 +208,40 @@ func (h *CustomerHandler) GetAllCustomerProducts(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(response))
 }
+
+// @Summary Delete Customer Product
+// @Description Delete a customer product by customer ID and product ID
+// @Tags Customer Products
+// @Produce json
+// @Param  Authorization header string true "Authorization: Bearer"
+// @Param customerId path int true "Customer ID"
+// @Param productId path int true "Product ID"
+// @Success 200 {object} httpcommon.HttpResponse[any]
+// @Failure 400 {object} httpcommon.HttpResponse[any]
+// @Failure 404 {object} httpcommon.HttpResponse[any]
+// @Failure 500 {object} httpcommon.HttpResponse[any]
+// @Router /customers/{customerId}/products/{productId} [delete]
+func (h *CustomerHandler) DeleteCustomerProduct(ctx *gin.Context) {
+	customerID, err := strconv.Atoi(ctx.Param("customerId"))
+	if err != nil {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "customerId")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	productID, err := strconv.Atoi(ctx.Param("productId"))
+	if err != nil {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "productId")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	errCode := h.customerProductService.DeleteByCustomerIDAndProductID(ctx, customerID, productID)
+	if errCode != "" {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse[any](nil))
+}

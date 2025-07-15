@@ -2,6 +2,7 @@ package serviceimplement
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/pna/management-app-backend/internal/bean"
@@ -80,6 +81,9 @@ func (s *CustomerProductService) GetAllByCustomerID(ctx context.Context, custome
 
 		imageResponses := make([]model.ProductImageResponse, 0)
 		for _, image := range images {
+			if strings.HasSuffix(image.ImageKey, ".pdf") {
+				continue
+			}
 			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 5*time.Minute)
 			if err != nil {
 				log.Error("CustomerProductService.GetAllByCustomerID Error generating signed URL: " + err.Error())
