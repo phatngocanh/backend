@@ -72,7 +72,7 @@ func (s *ProductImageService) Create(ctx *gin.Context, request model.CreateProdu
 	}
 
 	// Generate signed URL for response
-	signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 20*time.Second)
+	signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 5*time.Minute)
 	if err != nil {
 		log.Error("ProductImageService.Create Error generating signed URL: " + err.Error())
 		signedURL = "" // Continue without signed URL
@@ -127,7 +127,7 @@ func (s *ProductImageService) GetByProductID(ctx *gin.Context, productID int) ([
 	responses := make([]model.ProductImageResponse, len(images))
 	for i, image := range images {
 		// Generate signed URL for response
-		signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 20*time.Second)
+		signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, image.ImageKey, 5*time.Minute)
 		if err != nil {
 			log.Error("ProductImageService.GetByProductID Error generating signed URL: " + err.Error())
 			signedURL = "" // Continue without signed URL

@@ -456,7 +456,7 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, code string) (model.GetOneO
 	if len(orderImages) > 0 {
 		for _, img := range orderImages {
 			// Generate a fresh signed URL for each image
-			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, img.ImageKey, 20*time.Second)
+			signedURL, err := s.s3Service.GenerateSignedDownloadURL(ctx, img.ImageKey, 5*time.Minute)
 			if err != nil {
 				log.Error("OrderService.GetOne Error generating signed URL for image: " + err.Error())
 				// Continue with other images even if one fails
