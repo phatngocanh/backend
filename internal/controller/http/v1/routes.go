@@ -47,7 +47,8 @@ func MapRoutes(router *gin.Engine,
 			products.POST("", authMiddleware.VerifyAccessToken, productHandler.Create)
 			products.PUT("", authMiddleware.VerifyAccessToken, productHandler.Update)
 			products.GET("", authMiddleware.VerifyAccessToken, productHandler.GetAll)
-			products.GET("/:productId", authMiddleware.VerifyAccessToken, productHandler.GetOne)
+			products.GET("/by-code/:productCode", authMiddleware.VerifyAccessToken, productHandler.GetOne)
+			products.GET("/:productId", authMiddleware.VerifyAccessToken, productHandler.GetOneByID)
 			products.GET("/:productId/inventories", authMiddleware.VerifyAccessToken, inventoryHandler.GetByProductID)
 			products.PUT("/:productId/inventories/quantity", authMiddleware.VerifyAccessToken, inventoryHandler.UpdateQuantity)
 			products.GET("/:productId/inventories/histories", authMiddleware.VerifyAccessToken, inventoryHistoryHandler.GetAll)
@@ -83,14 +84,15 @@ func MapRoutes(router *gin.Engine,
 		}
 		customers := v1.Group("/customers")
 		{
+			customers.GET("/by-code/:customerCode", authMiddleware.VerifyAccessToken, customerHandler.GetOne)
 			customers.POST("", authMiddleware.VerifyAccessToken, customerHandler.Create)
-			customers.PUT("/:customerCode", authMiddleware.VerifyAccessToken, customerHandler.Update)
+			customers.PUT("", authMiddleware.VerifyAccessToken, customerHandler.Update)
 			customers.GET("", authMiddleware.VerifyAccessToken, customerHandler.GetAll)
-			customers.GET("/:customerCode", authMiddleware.VerifyAccessToken, customerHandler.GetOne)
+			customers.GET("/:customerId", authMiddleware.VerifyAccessToken, customerHandler.GetOneByID)
 
 			// Customer products endpoints
-			customers.POST("/:customerCode/products", authMiddleware.VerifyAccessToken, customerHandler.CreateCustomerProduct)
-			customers.GET("/:customerCode/products", authMiddleware.VerifyAccessToken, customerHandler.GetAllCustomerProducts)
+			customers.POST("/:customerId/products", authMiddleware.VerifyAccessToken, customerHandler.CreateCustomerProduct)
+			customers.GET("/:customerId/products", authMiddleware.VerifyAccessToken, customerHandler.GetAllCustomerProducts)
 		}
 		inventory := v1.Group("/inventory")
 		{

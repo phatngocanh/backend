@@ -2,6 +2,7 @@ package v1
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	httpcommon "github.com/pna/management-app-backend/internal/domain/http_common"
@@ -107,11 +108,37 @@ func (h *CustomerHandler) GetAll(ctx *gin.Context) {
 // @Failure 400 {object} httpcommon.HttpResponse[any]
 // @Failure 404 {object} httpcommon.HttpResponse[any]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
-// @Router /customers/{customerId} [get]
+// @Router /customers/by-code/{customerCode} [get]
 func (h *CustomerHandler) GetOne(ctx *gin.Context) {
 	customerCode := ctx.Param("customerCode")
 
 	response, errCode := h.customerService.GetOne(ctx, customerCode)
+	if errCode != "" {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(response))
+}
+
+// @Summary Get Customer by ID
+// @Description Retrieve a customer by its Code
+// @Tags Customers
+// @Produce json
+// @Param  Authorization header string true "Authorization: Bearer"
+// @Param id path int true "Customer ID"
+// @Success 200 {object} httpcommon.HttpResponse[model.GetOneCustomerResponse]
+// @Failure 400 {object} httpcommon.HttpResponse[any]
+// @Failure 500 {object} httpcommon.HttpResponse[any]
+// @Router /customers/{customerId} [get]
+func (h *CustomerHandler) GetOneByID(ctx *gin.Context) {
+	customerID, err := strconv.Atoi(ctx.Param("customerId"))
+	if err != nil {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "customerId")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+	response, errCode := h.customerService.GetOneByID(ctx, customerID)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)
@@ -130,16 +157,21 @@ func (h *CustomerHandler) GetOne(ctx *gin.Context) {
 // @Success 201 {object} httpcommon.HttpResponse[model.CustomerProductResponse]
 // @Failure 400 {object} httpcommon.HttpResponse[any]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
-// @Router /customers/{customerCode}/products [post]
+// @Router /customers/{customerId}/products [post]
 func (h *CustomerHandler) CreateCustomerProduct(ctx *gin.Context) {
-	customerCode := ctx.Param("customerCode")
+	customerID, err := strconv.Atoi(ctx.Param("customerId"))
+	if err != nil {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "customerId")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
 
 	var request model.CreateCustomerProductRequest
 	if err := validation.BindJsonAndValidate(ctx, &request); err != nil {
 		return
 	}
 
-	response, errCode := h.customerProductService.Create(ctx, customerCode, request)
+	response, errCode := h.customerProductService.Create(ctx, customerID, request)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)
@@ -158,11 +190,16 @@ func (h *CustomerHandler) CreateCustomerProduct(ctx *gin.Context) {
 // @Success 200 {object} httpcommon.HttpResponse[model.GetAllCustomerProductsResponse]
 // @Failure 400 {object} httpcommon.HttpResponse[any]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
-// @Router /customers/{customerCode}/products [get]
+// @Router /customers/{customerId}/products [get]
 func (h *CustomerHandler) GetAllCustomerProducts(ctx *gin.Context) {
-	customerCode := ctx.Param("customerCode")
+	customerID, err := strconv.Atoi(ctx.Param("customerId"))
+	if err != nil {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "customerId")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
 
-	response, errCode := h.customerProductService.GetAllByCustomerID(ctx, customerCode)
+	response, errCode := h.customerProductService.GetAllByCustomerID(ctx, customerID)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)

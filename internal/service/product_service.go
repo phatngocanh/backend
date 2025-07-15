@@ -11,5 +11,6 @@ type ProductService interface {
 	GetAll(ctx *gin.Context, categoryIDs string, operationType string, noBom bool, withPDF bool, lowStock bool) (*model.GetAllProductsResponse, string)
 	GetAllWithPagination(ctx *gin.Context, categoryIDs string, operationType string, searchTerm string, lowStock bool, page int, limit int, noBom bool, withPDF bool) (*model.GetAllProductsResponse, string)
 	GetOne(ctx *gin.Context, productCode string) (*model.GetOneProductResponse, string)
+	GetOneByID(ctx *gin.Context, productID int) (*model.GetOneProductResponse, string)
 	Delete(ctx *gin.Context, id int) string
 }

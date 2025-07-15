@@ -165,3 +165,27 @@ func (s *CustomerService) GetOne(ctx *gin.Context, customerCode string) (*model.
 		},
 	}, ""
 }
+
+func (s *CustomerService) GetOneByID(ctx *gin.Context, customerID int) (*model.GetOneCustomerResponse, string) {
+	// Get customer by ID
+	customer, err := s.customerRepository.GetOneByIDQuery(ctx, customerID, nil)
+	if err != nil {
+		log.Error("CustomerService.GetOneByID Error when get customer: " + err.Error())
+		return nil, error_utils.ErrorCode.DB_DOWN
+	}
+
+	if customer == nil {
+		return nil, error_utils.ErrorCode.NOT_FOUND
+	}
+
+	// Return response
+	return &model.GetOneCustomerResponse{
+		Customer: model.CustomerResponse{
+			ID:      customer.ID,
+			Code:    customer.Code,
+			Name:    customer.Name,
+			Phone:   customer.Phone,
+			Address: customer.Address,
+		},
+	}, ""
+}

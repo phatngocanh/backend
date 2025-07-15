@@ -10,4 +10,5 @@ type CustomerService interface {
 	Update(ctx *gin.Context, request model.UpdateCustomerRequest) (*model.CustomerResponse, string)
 	GetAll(ctx *gin.Context) (*model.GetAllCustomersResponse, string)
 	GetOne(ctx *gin.Context, customerCode string) (*model.GetOneCustomerResponse, string)
+	GetOneByID(ctx *gin.Context, customerID int) (*model.GetOneCustomerResponse, string)
 }

@@ -324,6 +324,29 @@ func (s *ProductService) GetOne(ctx *gin.Context, productCode string) (*model.Ge
 	}, ""
 }
 
+func (s *ProductService) GetOneByID(ctx *gin.Context, productID int) (*model.GetOneProductResponse, string) {
+	// Get product by ID
+	product, err := s.productRepository.GetOneByIDQuery(ctx, productID, nil)
+	if err != nil {
+		log.Error("ProductService.GetOneByID Error when get product: " + err.Error())
+		return nil, error_utils.ErrorCode.DB_DOWN
+	}
+
+	if product == nil {
+		return nil, error_utils.ErrorCode.NOT_FOUND
+	}
+
+	// Return complete response with all related info
+	response, errCode := s.buildProductResponseWithOptions(ctx, product, false, true, false)
+	if errCode != "" {
+		return nil, errCode
+	}
+
+	return &model.GetOneProductResponse{
+		Product: *response,
+	}, ""
+}
+
 func (s *ProductService) Delete(ctx *gin.Context, id int) string {
 	tx, err := s.unitOfWork.Begin(ctx)
 	if err != nil {

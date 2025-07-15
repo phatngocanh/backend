@@ -29,8 +29,8 @@ func NewCustomerProductService(
 	return &CustomerProductService{customerRepository: customerRepository, customerProductRepository: customerProductRepository, productImageRepository: productImageRepository, s3Service: s3Service}
 }
 
-func (s *CustomerProductService) Create(ctx context.Context, customerCode string, request model.CreateCustomerProductRequest) (*model.CustomerProductResponse, string) {
-	customer, err := s.customerRepository.GetOneByCodeQuery(ctx, customerCode, nil)
+func (s *CustomerProductService) Create(ctx context.Context, customerID int, request model.CreateCustomerProductRequest) (*model.CustomerProductResponse, string) {
+	customer, err := s.customerRepository.GetOneByIDQuery(ctx, customerID, nil)
 	if err != nil {
 		log.Error("CustomerProductService.Create Error when get customer: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN
@@ -59,8 +59,8 @@ func (s *CustomerProductService) Create(ctx context.Context, customerCode string
 	}, ""
 }
 
-func (s *CustomerProductService) GetAllByCustomerID(ctx context.Context, customerCode string) (*model.GetAllCustomerProductsResponse, string) {
-	customer, err := s.customerRepository.GetOneByCodeQuery(ctx, customerCode, nil)
+func (s *CustomerProductService) GetAllByCustomerID(ctx context.Context, customerID int) (*model.GetAllCustomerProductsResponse, string) {
+	customer, err := s.customerRepository.GetOneByIDQuery(ctx, customerID, nil)
 	if err != nil {
 		log.Error("CustomerProductService.GetAllByCustomerID Error when get customer: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN
@@ -107,8 +107,8 @@ func (s *CustomerProductService) GetAllByCustomerID(ctx context.Context, custome
 	return &model.GetAllCustomerProductsResponse{CustomerProducts: customerProductResponses}, ""
 }
 
-func (s *CustomerProductService) DeleteByCustomerIDAndProductID(ctx context.Context, customerCode string, productID int) string {
-	customer, err := s.customerRepository.GetOneByCodeQuery(ctx, customerCode, nil)
+func (s *CustomerProductService) DeleteByCustomerIDAndProductID(ctx context.Context, customerID int, productID int) string {
+	customer, err := s.customerRepository.GetOneByIDQuery(ctx, customerID, nil)
 	if err != nil {
 		log.Error("CustomerProductService.DeleteByCustomerIDAndProductID Error when get customer: " + err.Error())
 		return error_utils.ErrorCode.DB_DOWN
