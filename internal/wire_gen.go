@@ -57,7 +57,9 @@ func InitializeContainer(db database.Db) *controller.ApiContainer {
 	inventoryReceiptHandler := v1.NewInventoryReceiptHandler(inventoryReceiptService)
 	customerRepository := repositoryimplement.NewCustomerRepository(db)
 	customerService := serviceimplement.NewCustomerService(customerRepository, unitOfWork)
-	customerHandler := v1.NewCustomerHandler(customerService)
+	customerProductRepository := repositoryimplement.NewCustomerProductRepository(db)
+	customerProductService := serviceimplement.NewCustomerProductService(customerRepository, customerProductRepository, productImageRepository, s3Service)
+	customerHandler := v1.NewCustomerHandler(customerService, customerProductService)
 	statisticsService := serviceimplement.NewStatisticsService(productRepository, customerRepository, inventoryRepository)
 	statisticsHandler := v1.NewStatisticsHandler(statisticsService)
 	productImageService := serviceimplement.NewProductImageService(productImageRepository, unitOfWork, s3Service)
@@ -84,9 +86,9 @@ var serverSet = wire.NewSet(http.NewServer)
 // handler === controller | with service and repository layers to form 3 layers architecture
 var handlerSet = wire.NewSet(v1.NewHealthHandler, v1.NewHelloWorldHandler, v1.NewUserHandler, v1.NewProductHandler, v1.NewProductBomHandler, v1.NewProductCategoryHandler, v1.NewUnitOfMeasureHandler, v1.NewInventoryHandler, v1.NewInventoryHistoryHandler, v1.NewCustomerHandler, v1.NewStatisticsHandler, v1.NewInventoryReceiptHandler, v1.NewProductImageHandler, v1.NewOrderImageHandler, v1.NewOrderHandler)
 
-var serviceSet = wire.NewSet(serviceimplement.NewHelloWorldService, serviceimplement.NewUserService, serviceimplement.NewProductService, serviceimplement.NewInventoryService, serviceimplement.NewInventoryHistoryService, serviceimplement.NewCustomerService, serviceimplement.NewStatisticsService, serviceimplement.NewUnitOfMeasureService, serviceimplement.NewProductCategoryService, serviceimplement.NewProductImageService, serviceimplement.NewProductBomService, serviceimplement.NewInventoryReceiptService, serviceimplement.NewOrderService, serviceimplement.NewOrderImageService)
+var serviceSet = wire.NewSet(serviceimplement.NewHelloWorldService, serviceimplement.NewUserService, serviceimplement.NewProductService, serviceimplement.NewInventoryService, serviceimplement.NewInventoryHistoryService, serviceimplement.NewCustomerService, serviceimplement.NewStatisticsService, serviceimplement.NewUnitOfMeasureService, serviceimplement.NewProductCategoryService, serviceimplement.NewProductImageService, serviceimplement.NewProductBomService, serviceimplement.NewInventoryReceiptService, serviceimplement.NewOrderService, serviceimplement.NewOrderImageService, serviceimplement.NewCustomerProductService)
 
-var repositorySet = wire.NewSet(repositoryimplement.NewHelloWorldRepository, repositoryimplement.NewUserRepository, repositoryimplement.NewProductRepository, repositoryimplement.NewInventoryRepository, repositoryimplement.NewInventoryHistoryRepository, repositoryimplement.NewUnitOfWork, repositoryimplement.NewCustomerRepository, repositoryimplement.NewUnitOfMeasureRepository, repositoryimplement.NewProductCategoryRepository, repositoryimplement.NewProductImageRepository, repositoryimplement.NewProductBomRepository, repositoryimplement.NewInventoryReceiptRepository, repositoryimplement.NewInventoryReceiptItemRepository, repositoryimplement.NewOrderRepository, repositoryimplement.NewOrderItemRepository, repositoryimplement.NewOrderImageRepository)
+var repositorySet = wire.NewSet(repositoryimplement.NewHelloWorldRepository, repositoryimplement.NewUserRepository, repositoryimplement.NewProductRepository, repositoryimplement.NewInventoryRepository, repositoryimplement.NewInventoryHistoryRepository, repositoryimplement.NewUnitOfWork, repositoryimplement.NewCustomerRepository, repositoryimplement.NewUnitOfMeasureRepository, repositoryimplement.NewProductCategoryRepository, repositoryimplement.NewProductImageRepository, repositoryimplement.NewProductBomRepository, repositoryimplement.NewInventoryReceiptRepository, repositoryimplement.NewInventoryReceiptItemRepository, repositoryimplement.NewOrderRepository, repositoryimplement.NewOrderItemRepository, repositoryimplement.NewOrderImageRepository, repositoryimplement.NewCustomerProductRepository)
 
 var middlewareSet = wire.NewSet(middleware.NewAuthMiddleware)
 

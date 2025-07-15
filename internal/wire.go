@@ -58,6 +58,7 @@ var serviceSet = wire.NewSet(
 	serviceimplement.NewInventoryReceiptService,
 	serviceimplement.NewOrderService,
 	serviceimplement.NewOrderImageService,
+	serviceimplement.NewCustomerProductService,
 )
 
 var repositorySet = wire.NewSet(
@@ -77,6 +78,7 @@ var repositorySet = wire.NewSet(
 	repositoryimplement.NewOrderRepository,
 	repositoryimplement.NewOrderItemRepository,
 	repositoryimplement.NewOrderImageRepository,
+	repositoryimplement.NewCustomerProductRepository,
 )
 
 var middlewareSet = wire.NewSet(

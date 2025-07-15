@@ -12,4 +12,5 @@ type CustomerRepository interface {
 	GetOneByIDQuery(ctx context.Context, id int, tx *sqlx.Tx) (*entity.Customer, error)
 	CreateCommand(ctx context.Context, customer *entity.Customer, tx *sqlx.Tx) error
 	UpdateCommand(ctx context.Context, customer *entity.Customer, tx *sqlx.Tx) error
+	GetOneByCodeQuery(ctx context.Context, code string, tx *sqlx.Tx) (*entity.Customer, error)
 }

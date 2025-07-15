@@ -68,9 +68,9 @@ func (s *CustomerService) Create(ctx *gin.Context, request model.CreateCustomerR
 	}, ""
 }
 
-func (s *CustomerService) Update(ctx *gin.Context, customerID int, request model.UpdateCustomerRequest) (*model.CustomerResponse, string) {
+func (s *CustomerService) Update(ctx *gin.Context, customerCode string, request model.UpdateCustomerRequest) (*model.CustomerResponse, string) {
 	// Check if customer exists
-	existingCustomer, err := s.customerRepository.GetOneByIDQuery(ctx, customerID, nil)
+	existingCustomer, err := s.customerRepository.GetOneByCodeQuery(ctx, customerCode, nil)
 	if err != nil {
 		log.Error("CustomerService.Update Error when get customer: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN
@@ -82,7 +82,7 @@ func (s *CustomerService) Update(ctx *gin.Context, customerID int, request model
 
 	// Update customer entity - only update non-empty fields
 	customer := &entity.Customer{
-		ID:      customerID,
+		ID:      existingCustomer.ID,
 		Code:    existingCustomer.Code,
 		Name:    existingCustomer.Name,    // Keep existing value
 		Phone:   existingCustomer.Phone,   // Keep existing value
@@ -142,9 +142,9 @@ func (s *CustomerService) GetAll(ctx *gin.Context) (*model.GetAllCustomersRespon
 	}, ""
 }
 
-func (s *CustomerService) GetOne(ctx *gin.Context, id int) (*model.GetOneCustomerResponse, string) {
+func (s *CustomerService) GetOne(ctx *gin.Context, customerCode string) (*model.GetOneCustomerResponse, string) {
 	// Get customer by ID
-	customer, err := s.customerRepository.GetOneByIDQuery(ctx, id, nil)
+	customer, err := s.customerRepository.GetOneByCodeQuery(ctx, customerCode, nil)
 	if err != nil {
 		log.Error("CustomerService.GetOne Error when get customer: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN

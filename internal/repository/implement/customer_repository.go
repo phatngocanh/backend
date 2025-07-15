@@ -113,3 +113,23 @@ func (repo *CustomerRepository) UpdateCommand(ctx context.Context, customer *ent
 	_, err := repo.db.NamedExecContext(ctx, updateQuery, customer)
 	return err
 }
+
+func (repo *CustomerRepository) GetOneByCodeQuery(ctx context.Context, code string, tx *sqlx.Tx) (*entity.Customer, error) {
+	var customer entity.Customer
+	query := "SELECT * FROM customers WHERE code = ?"
+	var err error
+
+	if tx != nil {
+		err = tx.GetContext(ctx, &customer, query, code)
+	} else {
+		err = repo.db.GetContext(ctx, &customer, query, code)
+	}
+
+	if err != nil {
+		if err.Error() == error_utils.SystemErrorMessage.SqlxNoRow {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &customer, nil
+}
