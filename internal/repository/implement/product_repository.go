@@ -21,64 +21,6 @@ func NewProductRepository(db database.Db) repository.ProductRepository {
 	return &ProductRepository{db: db}
 }
 
-func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter string, operationTypeFilter string, tx *sqlx.Tx) ([]entity.Product, error) {
-	var products []entity.Product
-	var query string
-	var args []interface{}
-	var conditions []string
-
-	// Build WHERE conditions dynamically
-	if categoryFilter != "" {
-		conditions = append(conditions, "p.category_id IN ("+categoryFilter+")")
-	}
-
-	if operationTypeFilter != "" {
-		// Split comma-separated operation types
-		operationTypes := strings.Split(operationTypeFilter, ",")
-		if len(operationTypes) > 0 {
-			// Create placeholders for IN query
-			placeholders := make([]string, len(operationTypes))
-			for i, opType := range operationTypes {
-				placeholders[i] = "?"
-				args = append(args, strings.TrimSpace(opType))
-			}
-			conditions = append(conditions, "p.operation_type IN ("+strings.Join(placeholders, ",")+")")
-		}
-	}
-
-	// Base query with LEFT JOIN to product_boms table
-	baseQuery := "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id AND p.deleted_at IS NULL"
-
-	// Build WHERE clause
-	whereClause := ""
-	if len(conditions) > 0 {
-		whereClause = " WHERE " + conditions[0]
-		for i := 1; i < len(conditions); i++ {
-			whereClause += " AND " + conditions[i]
-		}
-	}
-
-	// Construct the final query
-	query = baseQuery + whereClause + " GROUP BY p.id ORDER BY p.id"
-
-	var err error
-	if tx != nil {
-		err = tx.SelectContext(ctx, &products, query, args...)
-	} else {
-		err = repo.db.SelectContext(ctx, &products, query, args...)
-	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	if products == nil {
-		return []entity.Product{}, nil
-	}
-
-	return products, nil
-}
-
 func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, categoryFilter string, operationTypeFilter string, searchTerm string, lowStock bool, page int, limit int, tx *sqlx.Tx) ([]entity.Product, int, error) {
 	var products []entity.Product
 	var totalCount int
@@ -88,7 +30,7 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 	var conditions []string
 
 	// Base query with JOIN for inventory info when lowStock is needed and BOM info
-	baseQuery := "FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id AND p.deleted_at IS NULL"
+	baseQuery := "FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id"
 	if lowStock {
 		baseQuery += " LEFT JOIN inventory i ON p.id = i.product_id"
 	}
@@ -135,13 +77,10 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 		conditions = append(conditions, "(i.quantity <= p.min_quantity OR i.quantity IS NULL)")
 	}
 
-	// Build WHERE clause
-	whereClause := ""
-	if len(conditions) > 0 {
-		whereClause = " WHERE " + conditions[0]
-		for i := 1; i < len(conditions); i++ {
-			whereClause += " AND " + conditions[i]
-		}
+	// Build WHERE clause - ALWAYS include deleted_at IS NULL
+	whereClause := " WHERE p.deleted_at IS NULL"
+	for _, condition := range conditions {
+		whereClause += " AND " + condition
 	}
 
 	// Count query - count distinct products
@@ -185,7 +124,7 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 
 func (repo *ProductRepository) GetOneByIDQuery(ctx context.Context, id int, tx *sqlx.Tx) (*entity.Product, error) {
 	var product entity.Product
-	query := "SELECT * FROM products WHERE id = ?"
+	query := "SELECT * FROM products WHERE id = ? AND deleted_at IS NULL"
 	var err error
 
 	if tx != nil {
@@ -265,4 +204,60 @@ func (repo *ProductRepository) SoftDeleteCommand(ctx context.Context, id int, tx
 	}
 	_, err := repo.db.ExecContext(ctx, deleteQuery, id)
 	return err
+}
+
+func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter string, operationTypeFilter string, tx *sqlx.Tx) ([]entity.Product, error) {
+	var products []entity.Product
+	var query string
+	var args []interface{}
+	var conditions []string
+
+	// Base query with JOIN for BOM info
+	baseQuery := "FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id"
+
+	// Build WHERE conditions dynamically
+	if categoryFilter != "" {
+		conditions = append(conditions, "p.category_id IN ("+categoryFilter+")")
+	}
+
+	if operationTypeFilter != "" {
+		// Split comma-separated operation types
+		operationTypes := strings.Split(operationTypeFilter, ",")
+		if len(operationTypes) > 0 {
+			// Create placeholders for IN query
+			placeholders := make([]string, len(operationTypes))
+			for i, opType := range operationTypes {
+				placeholders[i] = "?"
+				args = append(args, strings.TrimSpace(opType))
+			}
+			conditions = append(conditions, "p.operation_type IN ("+strings.Join(placeholders, ",")+")")
+		}
+	}
+
+	// Build WHERE clause - ALWAYS include deleted_at IS NULL
+	whereClause := " WHERE p.deleted_at IS NULL"
+	for _, condition := range conditions {
+		whereClause += " AND " + condition
+	}
+
+	// Main query
+	query = "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom " + baseQuery + whereClause + " ORDER BY p.id"
+
+	// Execute main query
+	var err error
+	if tx != nil {
+		err = tx.SelectContext(ctx, &products, query, args...)
+	} else {
+		err = repo.db.SelectContext(ctx, &products, query, args...)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if products == nil {
+		return []entity.Product{}, nil
+	}
+
+	return products, nil
 }
