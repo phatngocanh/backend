@@ -47,13 +47,14 @@ func (s *CustomerProductService) Create(ctx context.Context, customerID int, req
 		Price:      request.Price,
 	}
 
-	err = s.customerProductRepository.Create(ctx, customerProduct)
+	err = s.customerProductRepository.CreateCommand(ctx, customerProduct, nil)
 	if err != nil {
 		log.Error("CustomerProductService.Create Error when create customer product: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN
 	}
 
 	return &model.CustomerProductResponse{
+		ID:         customerProduct.ID,
 		CustomerID: customer.ID,
 		ProductID:  request.ProductID,
 		Price:      request.Price,
@@ -67,7 +68,7 @@ func (s *CustomerProductService) GetAllByCustomerID(ctx context.Context, custome
 		return nil, error_utils.ErrorCode.DB_DOWN
 	}
 
-	customerProducts, err := s.customerProductRepository.GetAllByCustomerID(ctx, customer.ID)
+	customerProducts, err := s.customerProductRepository.GetAllByCustomerIDQuery(ctx, customer.ID, nil)
 	if err != nil {
 		return nil, error_utils.ErrorCode.DB_DOWN
 	}
@@ -98,6 +99,7 @@ func (s *CustomerProductService) GetAllByCustomerID(ctx context.Context, custome
 		}
 
 		customerProductResponses = append(customerProductResponses, model.CustomerProductResponse{
+			ID:         customerProduct.ID,
 			CustomerID: customerProduct.CustomerID,
 			ProductID:  customerProduct.ProductID,
 			Price:      customerProduct.Price,
@@ -118,11 +120,39 @@ func (s *CustomerProductService) DeleteByCustomerIDAndProductID(ctx context.Cont
 		return error_utils.ErrorCode.DB_DOWN
 	}
 
-	err = s.customerProductRepository.DeleteByCustomerIDAndProductID(ctx, customer.ID, productID)
+	err = s.customerProductRepository.DeleteByCustomerIDAndProductIDCommand(ctx, customer.ID, productID, nil)
 	if err != nil {
 		log.Error("CustomerProductService.DeleteByCustomerIDAndProductID Error when delete customer product: " + err.Error())
 		return error_utils.ErrorCode.DB_DOWN
 	}
 
 	return ""
+}
+
+func (s *CustomerProductService) Update(ctx context.Context, request model.UpdateCustomerProductRequest) (*model.CustomerProductResponse, string) {
+	customerProduct, err := s.customerProductRepository.GetOneByIDQuery(ctx, request.ID, nil)
+	if err != nil {
+		log.Error("CustomerProductService.Update Error when get customer product: " + err.Error())
+		return nil, error_utils.ErrorCode.DB_DOWN
+	}
+
+	if customerProduct == nil {
+		return nil, error_utils.ErrorCode.NOT_FOUND
+	}
+
+	if request.Price != nil {
+		customerProduct.Price = *request.Price
+	}
+
+	err = s.customerProductRepository.UpdateCommand(ctx, customerProduct, nil)
+	if err != nil {
+		log.Error("CustomerProductService.Update Error when update customer product: " + err.Error())
+		return nil, error_utils.ErrorCode.DB_DOWN
+	}
+
+	return &model.CustomerProductResponse{
+		CustomerID: customerProduct.CustomerID,
+		ProductID:  customerProduct.ProductID,
+		Price:      customerProduct.Price,
+	}, ""
 }

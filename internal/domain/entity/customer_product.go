@@ -8,6 +8,7 @@ type CustomerProduct struct {
 }
 
 type CustomerProductWithProduct struct {
+	ID int `db:"customer_product_id"`
 	CustomerProduct
 	Product
 }

@@ -12,6 +12,7 @@ type ProductForCustomerProductResponse struct {
 }
 
 type CustomerProductResponse struct {
+	ID         int                               `json:"id"`
 	CustomerID int                               `json:"customer_id"`
 	ProductID  int                               `json:"product_id"`
 	Price      float64                           `json:"price"`
@@ -20,4 +21,9 @@ type CustomerProductResponse struct {
 
 type GetAllCustomerProductsResponse struct {
 	CustomerProducts []CustomerProductResponse `json:"customer_products"`
+}
+
+type UpdateCustomerProductRequest struct {
+	ID    int      `json:"id" validate:"required"`
+	Price *float64 `json:"price"`
 }

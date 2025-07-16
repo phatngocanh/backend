@@ -94,6 +94,7 @@ func MapRoutes(router *gin.Engine,
 			customers.POST("/:customerId/products", authMiddleware.VerifyAccessToken, customerHandler.CreateCustomerProduct)
 			customers.GET("/:customerId/products", authMiddleware.VerifyAccessToken, customerHandler.GetAllCustomerProducts)
 			customers.DELETE("/:customerId/products/:productId", authMiddleware.VerifyAccessToken, customerHandler.DeleteCustomerProduct)
+			customers.PUT("/products", authMiddleware.VerifyAccessToken, customerHandler.UpdateCustomerProduct)
 		}
 		inventory := v1.Group("/inventory")
 		{

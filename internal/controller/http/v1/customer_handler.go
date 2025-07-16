@@ -245,3 +245,19 @@ func (h *CustomerHandler) DeleteCustomerProduct(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse[any](nil))
 }
+
+func (h *CustomerHandler) UpdateCustomerProduct(ctx *gin.Context) {
+	var request model.UpdateCustomerProductRequest
+	if err := validation.BindJsonAndValidate(ctx, &request); err != nil {
+		return
+	}
+
+	response, errCode := h.customerProductService.Update(ctx, request)
+	if errCode != "" {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(response))
+}
