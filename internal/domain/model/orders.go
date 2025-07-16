@@ -46,6 +46,7 @@ type OrderItemResponse struct {
 	ProductName     string  `json:"product_name"`
 	OrderID         int     `json:"order_id"`
 	ProductID       int     `json:"product_id"`
+	ProductUnitName string  `json:"product_unit_name"`
 	Quantity        int     `json:"quantity"`
 	SellingPrice    float64 `json:"selling_price"`
 	DiscountPercent int     `json:"discount_percent"`

@@ -419,11 +419,26 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, code string) (model.GetOneO
 		originalPriceInt := item.OriginalPrice
 		profitLossInt := int(profitLoss)
 
+		units, err := s.unitRepo.GetAllQuery(ctx, nil)
+		if err != nil {
+			log.Error("OrderService.GetOne Error fetching unit: " + err.Error())
+			return model.GetOneOrderResponse{}, error_utils.ErrorCode.DB_DOWN
+		}
+
+		productUnitName := ""
+		for _, unit := range units {
+			if unit.ID == *product.UnitID {
+				productUnitName = unit.Name
+				break
+			}
+		}
+
 		orderItemResponses = append(orderItemResponses, model.OrderItemResponse{
 			ID:              item.ID,
 			OrderID:         item.OrderID,
 			ProductID:       item.ProductID,
 			ProductName:     product.Name,
+			ProductUnitName: productUnitName,
 			Quantity:        item.Quantity,
 			SellingPrice:    item.SellingPrice,
 			DiscountPercent: item.DiscountPercent,
