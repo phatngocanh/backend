@@ -120,9 +120,9 @@ func (s *OrderService) calculateRequiredMaterialsForProduct(ctx *gin.Context, pr
 }
 
 // calculateFinalAmount calculates the final amount after applying discount
-func (s *OrderService) calculateFinalAmount(sellingPrice, quantity, discountPercent int) int {
-	subtotal := sellingPrice * quantity
-	discount := (subtotal * discountPercent) / 100
+func (s *OrderService) calculateFinalAmount(sellingPrice float64, quantity int, discountPercent int) float64 {
+	subtotal := sellingPrice * float64(quantity)
+	discount := (subtotal * float64(discountPercent)) / 100
 	return subtotal - discount
 }
 
@@ -248,7 +248,7 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 			SellingPrice:    itemRequest.SellingPrice,
 			OriginalPrice:   itemRequest.OriginalPrice,
 			DiscountPercent: itemRequest.DiscountPercent,
-			FinalAmount:     finalAmount,
+			FinalAmount:     int(finalAmount),
 		}
 
 		err = s.orderItemRepo.CreateCommand(ctx, orderItem, tx)
@@ -257,8 +257,8 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 			return nil, error_utils.ErrorCode.DB_DOWN
 		}
 
-		totalOriginalCost += itemRequest.OriginalPrice * itemRequest.Quantity
-		totalSalesRevenue += finalAmount
+		totalOriginalCost += int(itemRequest.OriginalPrice * float64(itemRequest.Quantity))
+		totalSalesRevenue += int(finalAmount)
 	}
 
 	// Update order totals
@@ -346,10 +346,10 @@ func calculateOrderAmountsAndProductCount(orderItems []entity.OrderItem) (totalA
 	for _, item := range orderItems {
 		finalAmount := item.FinalAmount
 		if finalAmount == 0 {
-			itemTotal := item.Quantity * item.SellingPrice
-			discountAmount := (itemTotal * item.DiscountPercent) / 100
+			itemTotal := float64(item.Quantity) * item.SellingPrice
+			discountAmount := (itemTotal * float64(item.DiscountPercent)) / 100
 			calculated := itemTotal - discountAmount
-			finalAmount = calculated
+			finalAmount = int(calculated)
 		}
 		totalAmount += finalAmount
 		productIDSet[item.ProductID] = struct{}{}
@@ -395,16 +395,16 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, code string) (model.GetOneO
 
 		finalAmount := item.FinalAmount
 		if finalAmount == 0 {
-			itemTotal := item.Quantity * item.SellingPrice
-			discountAmount := (itemTotal * item.DiscountPercent) / 100
+			itemTotal := float64(item.Quantity) * item.SellingPrice
+			discountAmount := (itemTotal * float64(item.DiscountPercent)) / 100
 			calculated := itemTotal - discountAmount
-			finalAmount = calculated
+			finalAmount = int(calculated)
 		}
 
 		// Calculate profit/loss for this item
-		originalCost := item.Quantity * item.OriginalPrice
-		sellingRevenue := item.Quantity * item.SellingPrice
-		discountAmount := (sellingRevenue * item.DiscountPercent) / 100
+		originalCost := float64(item.Quantity) * item.OriginalPrice
+		sellingRevenue := float64(item.Quantity) * item.SellingPrice
+		discountAmount := (sellingRevenue * float64(item.DiscountPercent)) / 100
 		finalRevenue := sellingRevenue - discountAmount
 		profitLoss := finalRevenue - originalCost
 		profitLossPercentage := 0.0
@@ -413,8 +413,11 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, code string) (model.GetOneO
 		}
 
 		// Accumulate totals
-		totalOriginalCost += originalCost
-		totalProfitLoss += profitLoss
+		totalOriginalCost += int(originalCost)
+		totalProfitLoss += int(profitLoss)
+
+		originalPriceInt := item.OriginalPrice
+		profitLossInt := int(profitLoss)
 
 		orderItemResponses = append(orderItemResponses, model.OrderItemResponse{
 			ID:              item.ID,
@@ -426,8 +429,8 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, code string) (model.GetOneO
 			DiscountPercent: item.DiscountPercent,
 			FinalAmount:     &finalAmount,
 			// Profit/Loss fields
-			OriginalPrice:        &item.OriginalPrice,
-			ProfitLoss:           &profitLoss,
+			OriginalPrice:        &originalPriceInt,
+			ProfitLoss:           &profitLossInt,
 			ProfitLossPercentage: &profitLossPercentage,
 		})
 	}

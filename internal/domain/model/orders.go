@@ -14,11 +14,11 @@ type CreateOrderRequest struct {
 }
 
 type CreateOrderItemRequest struct {
-	ProductID       int `json:"product_id" binding:"required"`     // Sản phẩm (một order item chỉ có thể là 1 product)
-	Quantity        int `json:"quantity" binding:"required"`       // Số lượng
-	SellingPrice    int `json:"selling_price" binding:"required"`  // Giá bán
-	OriginalPrice   int `json:"original_price" binding:"required"` // Giá vốn
-	DiscountPercent int `json:"discount_percent"`                  // Chiết khấu
+	ProductID       int     `json:"product_id" binding:"required"`     // Sản phẩm (một order item chỉ có thể là 1 product)
+	Quantity        int     `json:"quantity" binding:"required"`       // Số lượng
+	SellingPrice    float64 `json:"selling_price" binding:"required"`  // Giá bán
+	OriginalPrice   float64 `json:"original_price" binding:"required"` // Giá vốn
+	DiscountPercent int     `json:"discount_percent"`                  // Chiết khấu
 }
 
 type OrderResponse struct {
@@ -42,16 +42,16 @@ type OrderResponse struct {
 }
 
 type OrderItemResponse struct {
-	ID              int    `json:"id"`
-	ProductName     string `json:"product_name"`
-	OrderID         int    `json:"order_id"`
-	ProductID       int    `json:"product_id"`
-	Quantity        int    `json:"quantity"`
-	SellingPrice    int    `json:"selling_price"`
-	DiscountPercent int    `json:"discount_percent"`
-	FinalAmount     *int   `json:"final_amount"`
+	ID              int     `json:"id"`
+	ProductName     string  `json:"product_name"`
+	OrderID         int     `json:"order_id"`
+	ProductID       int     `json:"product_id"`
+	Quantity        int     `json:"quantity"`
+	SellingPrice    float64 `json:"selling_price"`
+	DiscountPercent int     `json:"discount_percent"`
+	FinalAmount     *int    `json:"final_amount"`
 	// Profit/Loss fields
-	OriginalPrice        *int     `json:"original_price,omitempty"`         // Product's original price
+	OriginalPrice        *float64 `json:"original_price,omitempty"`         // Product's original price
 	ProfitLoss           *int     `json:"profit_loss,omitempty"`            // Profit/Loss amount for this item
 	ProfitLossPercentage *float64 `json:"profit_loss_percentage,omitempty"` // Profit/Loss percentage for this item
 }
