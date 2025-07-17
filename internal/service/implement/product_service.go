@@ -17,14 +17,15 @@ import (
 )
 
 type ProductService struct {
-	productRepository      repository.ProductRepository
-	inventoryRepository    repository.InventoryRepository
-	categoryRepository     repository.ProductCategoryRepository
-	unitRepository         repository.UnitOfMeasureRepository
-	bomRepository          repository.ProductBomRepository
-	unitOfWork             repository.UnitOfWork
-	productImageRepository repository.ProductImageRepository
-	s3Service              bean.S3Service
+	productRepository         repository.ProductRepository
+	inventoryRepository       repository.InventoryRepository
+	categoryRepository        repository.ProductCategoryRepository
+	unitRepository            repository.UnitOfMeasureRepository
+	bomRepository             repository.ProductBomRepository
+	unitOfWork                repository.UnitOfWork
+	productImageRepository    repository.ProductImageRepository
+	customerProductRepository repository.CustomerProductRepository
+	s3Service                 bean.S3Service
 }
 
 func NewProductService(
@@ -35,17 +36,19 @@ func NewProductService(
 	bomRepository repository.ProductBomRepository,
 	unitOfWork repository.UnitOfWork,
 	productImageRepository repository.ProductImageRepository,
+	customerProductRepository repository.CustomerProductRepository,
 	s3Service bean.S3Service,
 ) service.ProductService {
 	return &ProductService{
-		productRepository:      productRepository,
-		inventoryRepository:    inventoryRepository,
-		categoryRepository:     categoryRepository,
-		unitRepository:         unitRepository,
-		bomRepository:          bomRepository,
-		unitOfWork:             unitOfWork,
-		productImageRepository: productImageRepository,
-		s3Service:              s3Service,
+		productRepository:         productRepository,
+		inventoryRepository:       inventoryRepository,
+		categoryRepository:        categoryRepository,
+		unitRepository:            unitRepository,
+		bomRepository:             bomRepository,
+		unitOfWork:                unitOfWork,
+		productImageRepository:    productImageRepository,
+		customerProductRepository: customerProductRepository,
+		s3Service:                 s3Service,
 	}
 }
 
@@ -371,6 +374,13 @@ func (s *ProductService) Delete(ctx *gin.Context, id int) string {
 	err = s.bomRepository.DeleteByParentOrComponentProductIDCommand(ctx, id, id, tx)
 	if err != nil {
 		log.Error("ProductService.Delete Error when delete product BOMs: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	// Hard delete customer products
+	err = s.customerProductRepository.DeleteByProductIDCommand(ctx, id, tx)
+	if err != nil {
+		log.Error("ProductService.Delete Error when delete customer products: " + err.Error())
 		return error_utils.ErrorCode.DB_DOWN
 	}
 
