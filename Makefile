@@ -18,3 +18,6 @@ migration:
 migrate-up:
 	@echo "Running migrations (up)..."
 	@go run main.go migrate-up
+
+vuln-check:
+	govulncheck ./...
