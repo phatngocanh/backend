@@ -268,9 +268,9 @@ func (s *ProductService) GetAll(ctx *gin.Context, categoryFilter string, operati
 	}, ""
 }
 
-func (s *ProductService) GetAllWithPagination(ctx *gin.Context, categoryFilter string, operationTypeFilter string, searchTerm string, lowStock bool, page int, limit int, noBom bool, withPDF bool) (*model.GetAllProductsResponse, string) {
+func (s *ProductService) GetAllWithPagination(ctx *gin.Context, categoryFilter string, operationTypeFilter string, searchTerm string, lowStock bool, page int, limit int, noBom bool, withPDF bool, customerId int) (*model.GetAllProductsResponse, string) {
 	// Get products with pagination from repository
-	products, totalCount, err := s.productRepository.GetAllWithPaginationQuery(ctx, categoryFilter, operationTypeFilter, searchTerm, lowStock, page, limit, nil)
+	products, totalCount, err := s.productRepository.GetAllWithPaginationQuery(ctx, categoryFilter, operationTypeFilter, searchTerm, lowStock, customerId, page, limit, nil)
 	if err != nil {
 		log.Error("ProductService.GetAllWithPagination Error when get products: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN

@@ -21,7 +21,7 @@ func NewProductRepository(db database.Db) repository.ProductRepository {
 	return &ProductRepository{db: db}
 }
 
-func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, categoryFilter string, operationTypeFilter string, searchTerm string, lowStock bool, page int, limit int, tx *sqlx.Tx) ([]entity.Product, int, error) {
+func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, categoryFilter string, operationTypeFilter string, searchTerm string, lowStock bool, customerId int, page int, limit int, tx *sqlx.Tx) ([]entity.Product, int, error) {
 	var products []entity.Product
 	var totalCount int
 	var query string
@@ -33,6 +33,10 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 	baseQuery := "FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id"
 	if lowStock {
 		baseQuery += " LEFT JOIN inventory i ON p.id = i.product_id"
+	}
+	if customerId != 0 {
+		baseQuery += " JOIN customers_products cp ON p.id = cp.product_id AND cp.customer_id = ?"
+		args = append(args, customerId)
 	}
 
 	// Build WHERE conditions dynamically
