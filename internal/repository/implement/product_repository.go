@@ -128,7 +128,7 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 
 func (repo *ProductRepository) GetOneByIDQuery(ctx context.Context, id int, tx *sqlx.Tx) (*entity.Product, error) {
 	var product entity.Product
-	query := "SELECT * FROM products WHERE id = ? AND deleted_at IS NULL"
+	query := "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id WHERE p.id = ? AND p.deleted_at IS NULL"
 	var err error
 
 	if tx != nil {
@@ -268,7 +268,8 @@ func (repo *ProductRepository) GetAllQuery(ctx context.Context, categoryFilter s
 
 func (repo *ProductRepository) GetOneByCodeQuery(ctx context.Context, code string, tx *sqlx.Tx) (*entity.Product, error) {
 	var product entity.Product
-	query := "SELECT * FROM products WHERE code = ? AND deleted_at IS NULL"
+	// get has bom status
+	query := "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom FROM products p LEFT JOIN product_boms pb ON p.id = pb.parent_product_id WHERE p.code = ? AND p.deleted_at IS NULL "
 	var err error
 
 	if tx != nil {
