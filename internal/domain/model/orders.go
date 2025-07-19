@@ -14,11 +14,11 @@ type CreateOrderRequest struct {
 }
 
 type CreateOrderItemRequest struct {
-	ProductID       int     `json:"product_id" binding:"required"`     // Sản phẩm (một order item chỉ có thể là 1 product)
-	Quantity        int     `json:"quantity" binding:"required"`       // Số lượng
-	SellingPrice    float64 `json:"selling_price" binding:"required"`  // Giá bán
-	OriginalPrice   float64 `json:"original_price" binding:"required"` // Giá vốn
-	DiscountPercent int     `json:"discount_percent"`                  // Chiết khấu
+	ProductID       int     `json:"product_id" binding:"required"` // Sản phẩm (một order item chỉ có thể là 1 product)
+	Quantity        int     `json:"quantity" binding:"required"`   // Số lượng
+	SellingPrice    float64 `json:"selling_price"`                 // Giá bán
+	OriginalPrice   float64 `json:"original_price"`                // Giá vốn
+	DiscountPercent int     `json:"discount_percent"`              // Chiết khấu
 }
 
 type OrderResponse struct {
