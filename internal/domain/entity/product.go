@@ -14,6 +14,7 @@ type Product struct {
 	MinQuantity   int        `db:"min_quantity"`   // Số lượng tồn kho tối thiểu
 	DeletedAt     *time.Time `db:"deleted_at"`     // Ngày xóa sản phẩm
 	HasBom        bool       `db:"has_bom"`        // Indicates if this product has a BOM as parent product
+	CustomerPrice *float64   `db:"customer_price"` // Customer-specific price when customerId is provided
 }
 
 type productOperationType struct {

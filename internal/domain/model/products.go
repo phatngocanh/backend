@@ -36,8 +36,9 @@ type ProductResponse struct {
 	Inventory     *InventoryInfo           `json:"inventory,omitempty"`
 	Bom           *ProductBOMInfo          `json:"bom,omitempty"`
 	UsedInBoms    []ProductBOMUsage        `json:"used_in_boms,omitempty"`
-	Images        []ProductImageResponse   `json:"images,omitempty"` // Danh sách hình ảnh sản phẩm
-	HasBom        bool                     `json:"has_bom"`          // Indicates if this product has a BOM as parent product
+	Images        []ProductImageResponse   `json:"images,omitempty"`         // Danh sách hình ảnh sản phẩm
+	HasBom        bool                     `json:"has_bom"`                  // Indicates if this product has a BOM as parent product
+	CustomerPrice *float64                 `json:"customer_price,omitempty"` // Customer-specific price when customerId is provided
 }
 
 // BOM information when getting product details

@@ -69,6 +69,7 @@ func (s *ProductService) buildProductResponseWithOptions(ctx *gin.Context, produ
 		OperationType: product.OperationType,
 		MinQuantity:   product.MinQuantity,
 		HasBom:        product.HasBom,
+		CustomerPrice: product.CustomerPrice,
 	}
 
 	// Get inventory info

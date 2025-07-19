@@ -91,7 +91,13 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 	countQuery = "SELECT COUNT(DISTINCT p.id) " + baseQuery + whereClause
 
 	// Main query with pagination and simple sorting
-	query = "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom " + baseQuery + whereClause + " GROUP BY p.id ORDER BY p.id LIMIT ? OFFSET ?"
+	selectClause := "SELECT p.*, CASE WHEN pb.parent_product_id IS NOT NULL THEN 1 ELSE 0 END as has_bom"
+	groupByClause := " GROUP BY p.id"
+	if customerId != 0 {
+		selectClause += ", cp.price as customer_price"
+		groupByClause += ", cp.price"
+	}
+	query = selectClause + " " + baseQuery + whereClause + groupByClause + " ORDER BY p.id LIMIT ? OFFSET ?"
 	queryArgs := append(args, limit, (page-1)*limit)
 
 	// Execute count query
