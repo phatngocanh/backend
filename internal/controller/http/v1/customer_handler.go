@@ -84,11 +84,13 @@ func (h *CustomerHandler) Update(ctx *gin.Context) {
 // @Tags Customers
 // @Produce json
 // @Param  Authorization header string true "Authorization: Bearer"
+// @Param searchTerm query string false "Search term"
 // @Success 200 {object} httpcommon.HttpResponse[model.GetAllCustomersResponse]
 // @Failure 500 {object} httpcommon.HttpResponse[any]
 // @Router /customers [get]
 func (h *CustomerHandler) GetAll(ctx *gin.Context) {
-	response, errCode := h.customerService.GetAll(ctx)
+	searchTerm := ctx.Query("searchTerm")
+	response, errCode := h.customerService.GetAll(ctx, searchTerm)
 	if errCode != "" {
 		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
 		ctx.JSON(statusCode, errResponse)

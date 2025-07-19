@@ -8,7 +8,7 @@ import (
 )
 
 type CustomerRepository interface {
-	GetAllQuery(ctx context.Context, tx *sqlx.Tx) ([]entity.Customer, error)
+	GetAllQuery(ctx context.Context, searchTerm string, tx *sqlx.Tx) ([]entity.Customer, error)
 	GetOneByIDQuery(ctx context.Context, id int, tx *sqlx.Tx) (*entity.Customer, error)
 	CreateCommand(ctx context.Context, customer *entity.Customer, tx *sqlx.Tx) error
 	UpdateCommand(ctx context.Context, customer *entity.Customer, tx *sqlx.Tx) error

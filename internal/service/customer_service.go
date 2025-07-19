@@ -8,7 +8,7 @@ import (
 type CustomerService interface {
 	Create(ctx *gin.Context, request model.CreateCustomerRequest) (*model.CustomerResponse, string)
 	Update(ctx *gin.Context, request model.UpdateCustomerRequest) (*model.CustomerResponse, string)
-	GetAll(ctx *gin.Context) (*model.GetAllCustomersResponse, string)
+	GetAll(ctx *gin.Context, searchTerm string) (*model.GetAllCustomersResponse, string)
 	GetOne(ctx *gin.Context, customerCode string) (*model.GetOneCustomerResponse, string)
 	GetOneByID(ctx *gin.Context, customerID int) (*model.GetOneCustomerResponse, string)
 }

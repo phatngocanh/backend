@@ -37,7 +37,7 @@ func (s *StatisticsService) GetDashboardStats(ctx context.Context) (model.Dashbo
 	}
 
 	// Get total customers
-	customers, err := s.customerRepo.GetAllQuery(ctx, nil)
+	customers, err := s.customerRepo.GetAllQuery(ctx, "", nil)
 	if err != nil {
 		log.Error("StatisticsService.GetDashboardStats Error fetching customers: " + err.Error())
 		return model.DashboardStatsResponse{}, error_utils.ErrorCode.DB_DOWN

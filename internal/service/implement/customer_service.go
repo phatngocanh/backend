@@ -117,9 +117,9 @@ func (s *CustomerService) Update(ctx *gin.Context, request model.UpdateCustomerR
 	}, ""
 }
 
-func (s *CustomerService) GetAll(ctx *gin.Context) (*model.GetAllCustomersResponse, string) {
+func (s *CustomerService) GetAll(ctx *gin.Context, searchTerm string) (*model.GetAllCustomersResponse, string) {
 	// Get all customers
-	customers, err := s.customerRepository.GetAllQuery(ctx, nil)
+	customers, err := s.customerRepository.GetAllQuery(ctx, searchTerm, nil)
 	if err != nil {
 		log.Error("CustomerService.GetAll Error when get customers: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN

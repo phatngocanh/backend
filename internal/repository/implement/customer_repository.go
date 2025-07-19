@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/pna/management-app-backend/internal/database"
@@ -20,15 +21,39 @@ func NewCustomerRepository(db database.Db) repository.CustomerRepository {
 	return &CustomerRepository{db: db}
 }
 
-func (repo *CustomerRepository) GetAllQuery(ctx context.Context, tx *sqlx.Tx) ([]entity.Customer, error) {
+func (repo *CustomerRepository) GetAllQuery(ctx context.Context, searchTerm string, tx *sqlx.Tx) ([]entity.Customer, error) {
 	var customers []entity.Customer
-	query := "SELECT * FROM customers ORDER BY id"
-	var err error
+	var args []interface{}
+	var conditions []string
 
+	// Fuzzy search on name (and optionally phone, code, address)
+	if searchTerm != "" {
+		searchTerm = strings.TrimSpace(searchTerm)
+		if searchTerm != "" {
+			words := strings.Fields(searchTerm)
+			var likeConditions []string
+			for _, word := range words {
+				// Fuzzy search on name, code, phone, address
+				likeConditions = append(likeConditions, "name LIKE ?")
+				args = append(args, "%"+word+"%")
+			}
+			if len(likeConditions) > 0 {
+				conditions = append(conditions, "("+strings.Join(likeConditions, " AND ")+")")
+			}
+		}
+	}
+
+	query := "SELECT * FROM customers"
+	if len(conditions) > 0 {
+		query += " WHERE " + strings.Join(conditions, " AND ")
+	}
+	query += " ORDER BY id"
+
+	var err error
 	if tx != nil {
-		err = tx.SelectContext(ctx, &customers, query)
+		err = tx.SelectContext(ctx, &customers, query, args...)
 	} else {
-		err = repo.db.SelectContext(ctx, &customers, query)
+		err = repo.db.SelectContext(ctx, &customers, query, args...)
 	}
 
 	if err != nil {
