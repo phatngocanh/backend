@@ -501,6 +501,7 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, code string) (model.GetOneO
 		DeliveryStatus:     order.DeliveryStatus,
 		Customer: model.CustomerResponse{
 			ID:      customer.ID,
+			Code:    customer.Code,
 			Name:    customer.Name,
 			Phone:   customer.Phone,
 			Address: customer.Address,
