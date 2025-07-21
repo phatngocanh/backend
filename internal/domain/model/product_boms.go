@@ -8,10 +8,11 @@ type BomComponent struct {
 
 // Component with full product info for response
 type BomComponentResponse struct {
-	ID                 int             `json:"id"`                          // ID của BOM entry
-	ComponentProductID int             `json:"component_product_id"`        // ID sản phẩm nguyên liệu
-	Quantity           int             `json:"quantity"`                    // Số lượng nguyên liệu cần thiết
-	ComponentProduct   *ProductBomInfo `json:"component_product,omitempty"` // Thông tin sản phẩm nguyên liệu
+	ID                   int             `json:"id"`                          // ID của BOM entry
+	ComponentProductCode string          `json:"component_product_code"`      // ID sản phẩm nguyên liệu
+	ComponentProductId   int             `json:"component_product_id"`        // ID sản phẩm nguyên liệu
+	Quantity             int             `json:"quantity"`                    // Số lượng nguyên liệu cần thiết
+	ComponentProduct     *ProductBomInfo `json:"component_product,omitempty"` // Thông tin sản phẩm nguyên liệu
 }
 
 // Create BOM with multiple components
@@ -73,7 +74,8 @@ type GetOneProductBomResponse struct {
 }
 
 type ProductBomInfo struct {
-	ID            int                    `json:"id"`             // ID sản phẩm
+	ProductCode   string                 `json:"code"` // Code sản phẩm
+	ProductID     int                    `json:"id"`
 	Name          string                 `json:"name"`           // Tên sản phẩm
 	Cost          float64                `json:"cost"`           // Giá vốn
 	UnitName      string                 `json:"unit_name"`      // Tên đơn vị tính (VD: "thùng", "cái", "ml")

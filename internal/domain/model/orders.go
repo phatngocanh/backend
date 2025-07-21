@@ -43,6 +43,7 @@ type OrderResponse struct {
 
 type OrderItemResponse struct {
 	ID              int     `json:"id"`
+	ProductCode     string  `json:"product_code"`
 	ProductName     string  `json:"product_name"`
 	OrderID         int     `json:"order_id"`
 	ProductID       int     `json:"product_id"`

@@ -108,7 +108,8 @@ func (s *ProductBomService) buildProductBomInfo(ctx *gin.Context, product *entit
 	}
 
 	return &model.ProductBomInfo{
-		ID:            product.ID,
+		ProductID:     product.ID,
+		ProductCode:   product.Code,
 		Name:          product.Name,
 		Cost:          product.Cost,
 		UnitName:      unitName,
@@ -165,9 +166,10 @@ func (s *ProductBomService) Create(ctx *gin.Context, request model.CreateProduct
 		componentProduct, _ := s.productRepository.GetOneByIDQuery(ctx, component.ComponentProductID, tx)
 
 		bomComponents[i] = model.BomComponentResponse{
-			ID:                 bom.ID,
-			ComponentProductID: component.ComponentProductID,
-			Quantity:           component.Quantity,
+			ID:                   bom.ID,
+			ComponentProductId:   componentProduct.ID,
+			ComponentProductCode: componentProduct.Code,
+			Quantity:             component.Quantity,
 		}
 
 		if componentProduct != nil {
@@ -257,9 +259,10 @@ func (s *ProductBomService) Update(ctx *gin.Context, request model.UpdateProduct
 		componentProduct, _ := s.productRepository.GetOneByIDQuery(ctx, component.ComponentProductID, tx)
 
 		bomComponents[i] = model.BomComponentResponse{
-			ID:                 bom.ID,
-			ComponentProductID: component.ComponentProductID,
-			Quantity:           component.Quantity,
+			ID:                   bom.ID,
+			ComponentProductId:   componentProduct.ID,
+			ComponentProductCode: componentProduct.Code,
+			Quantity:             component.Quantity,
 		}
 
 		if componentProduct != nil {
@@ -337,9 +340,10 @@ func (s *ProductBomService) GetAll(ctx *gin.Context, searchTerm string, page, li
 			componentProduct, _ := s.productRepository.GetOneByIDQuery(ctx, component.ComponentProductID, nil)
 
 			bomComponents[i] = model.BomComponentResponse{
-				ID:                 component.ID,
-				ComponentProductID: component.ComponentProductID,
-				Quantity:           component.Quantity,
+				ID:                   component.ID,
+				ComponentProductId:   componentProduct.ID,
+				ComponentProductCode: componentProduct.Code,
+				Quantity:             component.Quantity,
 			}
 
 			if componentProduct != nil {
@@ -488,9 +492,10 @@ func (s *ProductBomService) GetByParentProductID(ctx *gin.Context, parentProduct
 		componentProduct, _ := s.productRepository.GetOneByIDQuery(ctx, bom.ComponentProductID, nil)
 
 		bomComponents[i] = model.BomComponentResponse{
-			ID:                 bom.ID,
-			ComponentProductID: bom.ComponentProductID,
-			Quantity:           bom.Quantity,
+			ID:                   bom.ID,
+			ComponentProductId:   componentProduct.ID,
+			ComponentProductCode: componentProduct.Code,
+			Quantity:             bom.Quantity,
 		}
 
 		if componentProduct != nil {

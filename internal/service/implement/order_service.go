@@ -435,6 +435,7 @@ func (s *OrderService) GetOneOrder(ctx *gin.Context, code string) (model.GetOneO
 
 		orderItemResponses = append(orderItemResponses, model.OrderItemResponse{
 			ID:              item.ID,
+			ProductCode:     product.Code,
 			OrderID:         item.OrderID,
 			ProductID:       item.ProductID,
 			ProductName:     product.Name,
