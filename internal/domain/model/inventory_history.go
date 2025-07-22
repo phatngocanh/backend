@@ -20,6 +20,17 @@ type InventoryHistoryResponse struct {
 	ReferenceID   *int      `json:"reference_id,omitempty"`
 }
 
+type InventoryHistoryWithProductResponse struct {
+	InventoryHistoryResponse
+	ProductName     string  `json:"product_name"`
+	ProductCode     string  `json:"product_code"`
+	ProductUnitName *string `json:"product_unit_name"`
+}
+
 type GetAllInventoryHistoriesResponse struct {
 	InventoryHistories []InventoryHistoryResponse `json:"inventory_histories"`
+}
+
+type GetAllInventoryHistoriesWithProductResponse struct {
+	InventoryHistories []InventoryHistoryWithProductResponse `json:"inventory_histories"`
 }

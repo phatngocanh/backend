@@ -79,3 +79,36 @@ func (s *InventoryHistoryService) Create(ctx *gin.Context, request model.CreateI
 		ReferenceID:   inventoryHistory.ReferenceID,
 	}, ""
 }
+
+func (s *InventoryHistoryService) GetAllWithFilters(ctx *gin.Context, fromDate *time.Time, toDate *time.Time, searchTerm string) (*model.GetAllInventoryHistoriesWithProductResponse, string) {
+	// Get all inventory histories
+	inventoryHistories, err := s.inventoryHistoryRepository.GetAllWithFiltersQuery(ctx, fromDate, toDate, searchTerm, nil)
+	if err != nil {
+		log.Error("InventoryHistoryService.GetAllWithFilters Error when get inventory histories: " + err.Error())
+		return nil, error_utils.ErrorCode.DB_DOWN
+	}
+
+	// Convert to response models
+	inventoryHistoryResponses := make([]model.InventoryHistoryWithProductResponse, len(inventoryHistories))
+	for i, inventoryHistory := range inventoryHistories {
+		inventoryHistoryResponses[i] = model.InventoryHistoryWithProductResponse{
+			InventoryHistoryResponse: model.InventoryHistoryResponse{
+				ID:            inventoryHistory.ID,
+				ProductID:     inventoryHistory.ProductID,
+				Quantity:      inventoryHistory.Quantity,
+				FinalQuantity: inventoryHistory.FinalQuantity,
+				ImporterName:  inventoryHistory.ImporterName,
+				ImportedAt:    inventoryHistory.ImportedAt,
+				Note:          inventoryHistory.Note,
+				ReferenceID:   inventoryHistory.ReferenceID,
+			},
+			ProductName:     inventoryHistory.ProductName,
+			ProductCode:     inventoryHistory.ProductCode,
+			ProductUnitName: inventoryHistory.ProductUnitName,
+		}
+	}
+
+	return &model.GetAllInventoryHistoriesWithProductResponse{
+		InventoryHistories: inventoryHistoryResponses,
+	}, ""
+}

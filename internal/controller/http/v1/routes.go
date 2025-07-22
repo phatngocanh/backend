@@ -122,6 +122,11 @@ func MapRoutes(router *gin.Engine,
 			orders.POST("/:orderId/images/upload-url", authMiddleware.VerifyAccessToken, orderImageHandler.GenerateSignedUploadURL)
 			orders.DELETE("/:orderId/images/:imageId", authMiddleware.VerifyAccessToken, orderImageHandler.DeleteImage)
 		}
+
+		inventoryHistories := v1.Group("/inventories")
+		{
+			inventoryHistories.GET("/histories", authMiddleware.VerifyAccessToken, inventoryHistoryHandler.GetAllWithFilters)
+		}
 	}
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 }

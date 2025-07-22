@@ -12,3 +12,10 @@ type InventoryHistory struct {
 	Note          string    `db:"note"`
 	ReferenceID   *int      `db:"reference_id"`
 }
+
+type InventoryHistoryWithProduct struct {
+	InventoryHistory
+	ProductName     string  `db:"product_name"`
+	ProductCode     string  `db:"product_code"`
+	ProductUnitName *string `db:"product_unit_name"`
+}
