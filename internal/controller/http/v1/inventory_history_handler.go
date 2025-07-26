@@ -67,13 +67,9 @@ func (h *InventoryHistoryHandler) GetAllWithFilters(ctx *gin.Context) {
 	var toDate *time.Time
 
 	// Use Vietnam timezone for date parsing
-	vnLocation, err := time.LoadLocation("Asia/Ho_Chi_Minh")
-	if err != nil {
-		vnLocation = time.UTC // fallback to UTC if timezone not available
-	}
 
 	if fromDateStr != "" {
-		if parsedDate, err := time.ParseInLocation("2006-01-02", fromDateStr, vnLocation); err == nil {
+		if parsedDate, err := time.ParseInLocation("2006-01-02", fromDateStr, fromDate.Location()); err == nil {
 			fromDate = &parsedDate
 		} else {
 			statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "from_date format should be YYYY-MM-DD")
@@ -83,7 +79,7 @@ func (h *InventoryHistoryHandler) GetAllWithFilters(ctx *gin.Context) {
 	}
 
 	if toDateStr != "" {
-		if parsedDate, err := time.ParseInLocation("2006-01-02", toDateStr, vnLocation); err == nil {
+		if parsedDate, err := time.ParseInLocation("2006-01-02", toDateStr, toDate.Location()); err == nil {
 			toDate = &parsedDate
 		} else {
 			statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "to_date format should be YYYY-MM-DD")

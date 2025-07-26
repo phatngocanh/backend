@@ -178,7 +178,7 @@ func (repo *OrderRepository) GetAllWithFiltersQuery(ctx context.Context, custome
 
 	if toDate != nil {
 		// Set toDate to end of day (23:59:59.999999999)
-		endOfDay := time.Date(toDate.Year(), toDate.Month(), toDate.Day(), 23, 59, 59, 999999999, toDate.Location())
+		endOfDay := time.Date(toDate.Year(), toDate.Month(), toDate.Day(), 23, 59, 59, 0, toDate.Location())
 		query += " AND order_date <= ?"
 		args = append(args, endOfDay)
 	}
