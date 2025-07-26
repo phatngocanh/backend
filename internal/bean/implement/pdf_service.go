@@ -91,12 +91,12 @@ func (s *PdfService) GenerateInvoicePdf(request model.GetOneOrderResponse) ([]by
 
 	// Define column widths as percentages of available width
 	colWidths := []float64{
-		availableWidth * 0.08, // STT (8%)
-		availableWidth * 0.35, // Tên hàng hóa (35%)
-		availableWidth * 0.12, // Số lượng (12%)
-		availableWidth * 0.15, // Đơn giá (15%)
-		availableWidth * 0.1,  // Chiết khấu (5%)
-		availableWidth * 0.25, // Thành tiền (25%)
+		availableWidth * 0.08,  // STT (8%)
+		availableWidth * 0.35,  // Tên hàng hóa (35%)
+		availableWidth * 0.12,  // Số lượng (12%)
+		availableWidth * 0.15,  // Đơn giá (15%)
+		availableWidth * 0.1,   // Chiết khấu (5%)
+		availableWidth * 0.225, // Thành tiền (25%)
 	}
 
 	// Table header
