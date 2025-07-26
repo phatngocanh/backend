@@ -172,6 +172,41 @@ func (s *PdfService) GenerateInvoicePdf(request model.GetOneOrderResponse) ([]by
 
 	}
 
+	// Add additional cost information if exists
+	if request.Order.AdditionalCostNote != nil && *request.Order.AdditionalCostNote != "" && request.Order.AdditionalCost > 0 {
+		pdf.SetFont("DejaVu", "", 9)
+
+		// Calculate merged width for cells 0-4
+		mergedWidth := colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4]
+
+		// Merge cells 0-4 for the note
+		pdf.CellFormat(mergedWidth, 6, *request.Order.AdditionalCostNote, "1", 0, "R", false, 0, "")
+
+		// Display the additional cost in the "Thành tiền" column
+		pdf.CellFormat(colWidths[5], 6, formatNumber(float64(request.Order.AdditionalCost)), "1", 1, "R", false, 0, "")
+	}
+
+	// Add additional tax information if exists
+	if request.Order.TaxPercent > 0 {
+
+		// Total amount before tax
+		pdf.SetFont("DejaVu", "", 9)
+		mergedWidth := colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4]
+		pdf.CellFormat(mergedWidth, 6, "Thành tiền", "1", 0, "R", false, 0, "")
+		pdf.CellFormat(colWidths[5], 6, formatNumber(float64(request.Order.TotalSalesRevenue)+float64(request.Order.AdditionalCost)), "1", 1, "R", false, 0, "")
+
+		pdf.SetFont("DejaVu", "", 9)
+
+		// Calculate merged width for cells 0-4
+		mergedWidth = colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4]
+
+		// Merge cells 0-4 for the note
+		pdf.CellFormat(mergedWidth, 6, fmt.Sprintf("Thuế (%d%%):", request.Order.TaxPercent), "1", 0, "R", false, 0, "")
+
+		// Display the additional cost in the "Thành tiền" column
+		pdf.CellFormat(colWidths[5], 6, formatNumber((float64(request.Order.TotalSalesRevenue)+float64(request.Order.AdditionalCost))*float64(request.Order.TaxPercent)/100), "1", 1, "R", false, 0, "")
+	}
+
 	// Total row - use the values directly from the request
 	pdf.SetFont("DejaVu", "B", 8)
 	pdf.CellFormat(colWidths[0], 6, "", "1", 0, "C", false, 0, "")
@@ -192,20 +227,6 @@ func (s *PdfService) GenerateInvoicePdf(request model.GetOneOrderResponse) ([]by
 	// Add additional information
 	pdf.Ln(5)
 	pdf.SetFont("DejaVu", "", 9)
-
-	// Additional cost if any
-	if request.Order.AdditionalCost > 0 {
-		pdf.CellFormat(0, 5, fmt.Sprintf("Chi phí phụ thêm: %s VND", formatNumber(float64(request.Order.AdditionalCost))), "", 1, "R", false, 0, "")
-		if request.Order.AdditionalCostNote != nil && *request.Order.AdditionalCostNote != "" {
-			pdf.CellFormat(0, 5, fmt.Sprintf("Ghi chú: %s", *request.Order.AdditionalCostNote), "", 1, "R", false, 0, "")
-		}
-	}
-
-	// Tax if any
-	if request.Order.TaxPercent > 0 && request.Order.TotalAmount != nil {
-		taxAmount := float64(*request.Order.TotalAmount) * float64(request.Order.TaxPercent) / 100
-		pdf.CellFormat(0, 5, fmt.Sprintf("Thuế (%d%%): %s VND", request.Order.TaxPercent, formatNumber(taxAmount)), "", 1, "R", false, 0, "")
-	}
 
 	// Final total
 	pdf.SetFont("DejaVu", "B", 10)
