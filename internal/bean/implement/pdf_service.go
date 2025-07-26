@@ -41,16 +41,16 @@ func (s *PdfService) GenerateInvoicePdf(request model.GetOneOrderResponse) ([]by
 
 	// Add logo
 	logoPath := filepath.Join("internal", "asset", "brand.png")
-	pdf.Image(logoPath, 10, 10, 15, 0, false, "", 0, "") // Reduced logo size to 15mm width
+	pdf.Image(logoPath, 10, 3.5, 25, 0, false, "", 0, "") // Increased logo size to 25mm width and moved higher
 
 	// Company information - positioned to the right of the logo
 	pdf.SetFont("DejaVu", "B", 11)
-	pdf.SetXY(30, 10)
+	pdf.SetXY(40, 10)
 	pdf.CellFormat(0, 5, s.companyName, "", 1, "L", false, 0, "")
 	pdf.SetFont("DejaVu", "", 8)
-	pdf.SetX(30)
+	pdf.SetX(40)
 	pdf.CellFormat(0, 4, s.companyAddress, "", 1, "L", false, 0, "")
-	pdf.SetX(30)
+	pdf.SetX(40)
 	pdf.CellFormat(0, 4, s.companyPhone, "", 1, "L", false, 0, "")
 
 	// Title
