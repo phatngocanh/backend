@@ -159,8 +159,14 @@ func (h *OrderHandler) GetAll(ctx *gin.Context) {
 	var fromDate *time.Time
 	var toDate *time.Time
 
+	// Use Vietnam timezone for date parsing
+	vnLocation, err := time.LoadLocation("Asia/Ho_Chi_Minh")
+	if err != nil {
+		vnLocation = time.UTC // fallback to UTC if timezone not available
+	}
+
 	if fromDateStr != "" {
-		if parsedDate, err := time.Parse("2006-01-02", fromDateStr); err == nil {
+		if parsedDate, err := time.ParseInLocation("2006-01-02", fromDateStr, vnLocation); err == nil {
 			fromDate = &parsedDate
 		} else {
 			statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "from_date format should be YYYY-MM-DD")
@@ -170,7 +176,7 @@ func (h *OrderHandler) GetAll(ctx *gin.Context) {
 	}
 
 	if toDateStr != "" {
-		if parsedDate, err := time.Parse("2006-01-02", toDateStr); err == nil {
+		if parsedDate, err := time.ParseInLocation("2006-01-02", toDateStr, vnLocation); err == nil {
 			toDate = &parsedDate
 		} else {
 			statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(error_utils.ErrorCode.BAD_REQUEST, "to_date format should be YYYY-MM-DD")
