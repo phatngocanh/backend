@@ -88,6 +88,7 @@ var middlewareSet = wire.NewSet(
 var beanSet = wire.NewSet(
 	beanimplement.NewBcryptPasswordEncoder,
 	beanimplement.NewS3Service,
+	beanimplement.NewPdfService,
 )
 
 func InitializeContainer(

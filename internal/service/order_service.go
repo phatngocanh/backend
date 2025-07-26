@@ -13,4 +13,5 @@ type OrderService interface {
 	GetOneOrder(ctx *gin.Context, code string) (model.GetOneOrderResponse, string)
 	Update(ctx context.Context, req model.UpdateOrderRequest) string
 	GetAll(ctx context.Context, userID int, customerID int, sortBy string, deliveryStatuses string, fromDate *time.Time, toDate *time.Time) (model.GetAllOrdersResponse, string)
+	GenerateInvoicePdf(ctx *gin.Context, code string) ([]byte, string)
 }

@@ -121,6 +121,7 @@ func MapRoutes(router *gin.Engine,
 			// Order images endpoints
 			orders.POST("/:orderId/images/upload-url", authMiddleware.VerifyAccessToken, orderImageHandler.GenerateSignedUploadURL)
 			orders.DELETE("/:orderId/images/:imageId", authMiddleware.VerifyAccessToken, orderImageHandler.DeleteImage)
+			orders.GET("/:orderCode/invoice", authMiddleware.VerifyAccessToken, orderHandler.GenerateInvoicePdf)
 		}
 
 		inventoryHistories := v1.Group("/inventories")

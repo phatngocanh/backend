@@ -67,7 +67,8 @@ func InitializeContainer(db database.Db) *controller.ApiContainer {
 	orderRepository := repositoryimplement.NewOrderRepository(db)
 	orderItemRepository := repositoryimplement.NewOrderItemRepository(db)
 	orderImageRepository := repositoryimplement.NewOrderImageRepository(db)
-	orderService := serviceimplement.NewOrderService(orderRepository, inventoryRepository, inventoryHistoryRepository, orderItemRepository, productRepository, productBomRepository, unitOfWork, userRepository, orderImageRepository, s3Service, customerRepository, unitOfMeasureRepository)
+	pdfService := beanimplement.NewPdfService()
+	orderService := serviceimplement.NewOrderService(orderRepository, inventoryRepository, inventoryHistoryRepository, orderItemRepository, productRepository, productBomRepository, unitOfWork, userRepository, orderImageRepository, s3Service, customerRepository, unitOfMeasureRepository, pdfService)
 	orderHandler := v1.NewOrderHandler(orderService)
 	orderImageService := serviceimplement.NewOrderImageService(orderImageRepository, s3Service)
 	orderImageHandler := v1.NewOrderImageHandler(orderImageService)
@@ -92,4 +93,4 @@ var repositorySet = wire.NewSet(repositoryimplement.NewHelloWorldRepository, rep
 
 var middlewareSet = wire.NewSet(middleware.NewAuthMiddleware)
 
-var beanSet = wire.NewSet(beanimplement.NewBcryptPasswordEncoder, beanimplement.NewS3Service)
+var beanSet = wire.NewSet(beanimplement.NewBcryptPasswordEncoder, beanimplement.NewS3Service, beanimplement.NewPdfService)

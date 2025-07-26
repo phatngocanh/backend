@@ -32,6 +32,7 @@ type OrderService struct {
 	orderImageRepo       repository.OrderImageRepository
 	unitRepo             repository.UnitOfMeasureRepository
 	s3Service            bean.S3Service
+	pdfService           bean.PdfService
 }
 
 func NewOrderService(
@@ -47,6 +48,7 @@ func NewOrderService(
 	s3Service bean.S3Service,
 	customerRepo repository.CustomerRepository,
 	unitRepo repository.UnitOfMeasureRepository,
+	pdfService bean.PdfService,
 ) service.OrderService {
 	return &OrderService{
 		orderRepo:            orderRepo,
@@ -61,6 +63,7 @@ func NewOrderService(
 		orderImageRepo:       orderImageRepo,
 		unitRepo:             unitRepo,
 		s3Service:            s3Service,
+		pdfService:           pdfService,
 	}
 }
 
@@ -626,4 +629,20 @@ func (s *OrderService) GetAll(ctx context.Context, userID int, customerID int, s
 	resp.AllOrderTotalProfitLoss = allOrderTotalProfitLoss
 
 	return resp, ""
+}
+
+func (s *OrderService) GenerateInvoicePdf(ctx *gin.Context, code string) ([]byte, string) {
+	orderResponse, errCode := s.GetOneOrder(ctx, code)
+	if errCode != "" {
+		log.Error("OrderService.GenerateInvoicePdf Error: " + errCode)
+		return nil, errCode
+	}
+
+	pdf, err := s.pdfService.GenerateInvoicePdf(orderResponse)
+	if err != nil {
+		log.Error("OrderService.GenerateInvoicePdf Error: " + err.Error())
+		return nil, error_utils.ErrorCode.INTERNAL_SERVER_ERROR
+	}
+
+	return pdf, ""
 }

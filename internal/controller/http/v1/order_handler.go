@@ -188,3 +188,27 @@ func (h *OrderHandler) GetAll(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, httpcommon.NewSuccessResponse(&response))
 }
+
+// @Summary Generate Invoice PDF
+// @Description Generate invoice PDF for an order
+// @Tags Orders
+// @Produce application/pdf
+// @Param Authorization header string true "Authorization: Bearer"
+// @Param orderCode path string true "Order Code"
+// @Success 200 {file} application/pdf
+// @Failure 400 {object} httpcommon.HttpResponse[any]
+// @Failure 404 {object} httpcommon.HttpResponse[any]
+// @Failure 500 {object} httpcommon.HttpResponse[any]
+// @Router /orders/{orderCode}/invoice [get]
+func (h *OrderHandler) GenerateInvoicePdf(ctx *gin.Context) {
+	code := ctx.Param("orderCode")
+
+	pdf, errCode := h.orderService.GenerateInvoicePdf(ctx, code)
+	if errCode != "" {
+		statusCode, errResponse := error_utils.ErrorCodeToHttpResponse(errCode, "")
+		ctx.JSON(statusCode, errResponse)
+		return
+	}
+
+	ctx.Data(http.StatusOK, "application/pdf", pdf)
+}
