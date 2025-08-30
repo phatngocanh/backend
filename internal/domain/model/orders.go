@@ -78,3 +78,7 @@ type GetAllOrdersResponse struct {
 	AllOrderTotalProfitLoss int             `json:"all_order_total_profit_loss"`
 	Orders                  []OrderResponse `json:"orders"`
 }
+
+type UpdateOrderItemRequest struct {
+	OrderItems []CreateOrderItemRequest `json:"order_items" binding:"required,dive"`
+}

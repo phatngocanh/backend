@@ -129,33 +129,19 @@ func (s *OrderService) calculateFinalAmount(sellingPrice float64, quantity int, 
 	return subtotal - discount
 }
 
-func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOrderRequest, userId int) (*model.OrderResponse, string) {
-	// Begin transaction
-	tx, err := s.unitOfWork.Begin(ctx)
-	if err != nil {
-		log.Error("OrderService.CreateOrder Error when begin transaction: " + err.Error())
-		return nil, error_utils.ErrorCode.DB_DOWN
-	}
-
-	// Defer rollback in case of error
-	defer func() {
-		if rollbackErr := s.unitOfWork.Rollback(tx); rollbackErr != nil {
-			log.Error("OrderService.CreateOrder Error when rollback transaction: " + rollbackErr.Error())
-		}
-	}()
-
+func (s *OrderService) calculateRequiredMaterialsAndUpdateInventory(ctx *gin.Context, orderItems []model.CreateOrderItemRequest, tx *sqlx.Tx, userName string, orderCode string, orderID int, isUpdate bool) string {
 	// Calculate total required materials from all order items
 	requiredMaterials := make(map[int]int) // productID -> total quantity needed
 
-	for _, item := range orderRequest.Items {
+	for _, item := range orderItems {
 		var materials []RequiredMaterial
 
 		// Product order (can be direct product or parent product from BOM)
-		materials, err = s.calculateRequiredMaterialsForProduct(ctx, item.ProductID, item.Quantity, tx)
+		materials, err := s.calculateRequiredMaterialsForProduct(ctx, item.ProductID, item.Quantity, tx)
 
 		if err != nil {
 			log.Error("OrderService.CreateOrder Error calculating required materials: " + err.Error())
-			return nil, error_utils.ErrorCode.DB_DOWN
+			return error_utils.ErrorCode.DB_DOWN
 		}
 
 		// Aggregate the required materials
@@ -174,7 +160,7 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 	inventories, err := s.inventoryRepo.SelectManyForUpdate(ctx, productIDs, tx)
 	if err != nil {
 		log.Error("OrderService.CreateOrder Error when lock inventories: " + err.Error())
-		return nil, error_utils.ErrorCode.DB_DOWN
+		return error_utils.ErrorCode.DB_DOWN
 	}
 
 	// Check if we have enough inventory for all required materials
@@ -188,14 +174,14 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 		inventory, exists := inventoryMap[productID]
 		if !exists {
 			log.Error(fmt.Sprintf("OrderService.CreateOrder Error: inventory not found for product ID %d", productID))
-			return nil, error_utils.ErrorCode.NOT_FOUND
+			return error_utils.ErrorCode.NOT_FOUND
 		}
 		if inventory.Quantity < requiredQty {
 			// Get product details for detailed error message
 			product, err := s.productRepo.GetOneByIDQuery(ctx, productID, tx)
 			if err != nil || product == nil {
 				log.Error(fmt.Sprintf("OrderService.CreateOrder Error: failed to get product details for ID %d", productID))
-				return nil, error_utils.ErrorCode.DB_DOWN
+				return error_utils.ErrorCode.DB_DOWN
 			}
 
 			shortage := requiredQty - inventory.Quantity
@@ -218,8 +204,105 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 
 		// Store detailed error message in context for handler to access
 		ctx.Set("detailed_error_message", detailedMessage)
-		return nil, error_utils.ErrorCode.INVENTORY_QUANTITY_EXCEEDED
+		return error_utils.ErrorCode.INVENTORY_QUANTITY_EXCEEDED
 	}
+
+	// Deduct inventory for all required materials
+	for productID, requiredQty := range requiredMaterials {
+		inventory := inventoryMap[productID]
+		newQuantity := inventory.Quantity - requiredQty
+
+		uuid := uuid.New()
+		err = s.inventoryRepo.UpdateQuantityWithVersionCommand(ctx, productID, -requiredQty, inventory.Version, uuid.String(), tx)
+		if err != nil {
+			log.Error(fmt.Sprintf("OrderService.CreateOrder Error when update inventory for product ID %d: %s", productID, err.Error()))
+			return error_utils.ErrorCode.DB_DOWN
+		}
+
+		note := "Xuất cho đơn hàng: " + orderCode
+		if isUpdate {
+			note = "Xuất lại cho đơn hàng: " + orderCode
+		}
+		inventoryHistory := &entity.InventoryHistory{
+			ProductID:     productID,
+			Quantity:      -requiredQty,
+			FinalQuantity: newQuantity,
+			ImporterName:  userName,
+			ImportedAt:    time.Now(),
+			Note:          note,
+			ReferenceID:   &orderID,
+		}
+
+		err = s.inventoryHistoryRepo.CreateCommand(ctx, inventoryHistory, tx)
+		if err != nil {
+			log.Error("OrderService.CreateOrder Error when create inventory history: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+
+	}
+
+	return ""
+}
+
+func (s *OrderService) createOrderItems(ctx *gin.Context, orderItems []model.CreateOrderItemRequest, orderID int, tx *sqlx.Tx) string {
+	order, err := s.orderRepo.GetOneByIDQuery(ctx, orderID, tx)
+	if err != nil {
+		log.Error("OrderService.CreateOrder Error when get order: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	// Calculate totals and create order items
+	var totalOriginalCost, totalSalesRevenue int
+	for _, itemRequest := range orderItems {
+		finalAmount := s.calculateFinalAmount(itemRequest.SellingPrice, itemRequest.Quantity, itemRequest.DiscountPercent)
+
+		orderItem := &entity.OrderItem{
+			OrderID:         orderID,
+			ProductID:       itemRequest.ProductID,
+			Quantity:        itemRequest.Quantity,
+			SellingPrice:    itemRequest.SellingPrice,
+			OriginalPrice:   itemRequest.OriginalPrice,
+			DiscountPercent: itemRequest.DiscountPercent,
+			FinalAmount:     int(finalAmount),
+		}
+
+		err = s.orderItemRepo.CreateCommand(ctx, orderItem, tx)
+		if err != nil {
+			log.Error("OrderService.CreateOrder Error when create order item: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+
+		totalOriginalCost += int(itemRequest.OriginalPrice * float64(itemRequest.Quantity))
+		totalSalesRevenue += int(finalAmount)
+	}
+
+	// Update order totals
+	order.TotalOriginalCost = totalOriginalCost
+	order.TotalSalesRevenue = totalSalesRevenue
+	err = s.orderRepo.UpdateCommand(ctx, order, tx)
+	if err != nil {
+		log.Error("OrderService.CreateOrder Error when update order totals: " + err.Error())
+		return ""
+	}
+
+	return ""
+}
+
+func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOrderRequest, userId int) (*model.OrderResponse, string) {
+	// Begin transaction
+	tx, err := s.unitOfWork.Begin(ctx)
+	if err != nil {
+		log.Error("OrderService.CreateOrder Error when begin transaction: " + err.Error())
+		return nil, error_utils.ErrorCode.DB_DOWN
+	}
+
+	// Defer rollback in case of error
+	defer func() {
+		if rollbackErr := s.unitOfWork.Rollback(tx); rollbackErr != nil {
+			log.Error("OrderService.CreateOrder Error when rollback transaction: " + rollbackErr.Error())
+		}
+	}()
+
 	// Create the order
 	order := &entity.Order{
 		CustomerID:         orderRequest.CustomerID,
@@ -239,74 +322,21 @@ func (s *OrderService) CreateOrder(ctx *gin.Context, orderRequest model.CreateOr
 		return nil, error_utils.ErrorCode.DB_DOWN
 	}
 
-	// Calculate totals and create order items
-	var totalOriginalCost, totalSalesRevenue int
-	for _, itemRequest := range orderRequest.Items {
-		finalAmount := s.calculateFinalAmount(itemRequest.SellingPrice, itemRequest.Quantity, itemRequest.DiscountPercent)
-
-		orderItem := &entity.OrderItem{
-			OrderID:         order.ID,
-			ProductID:       itemRequest.ProductID,
-			Quantity:        itemRequest.Quantity,
-			SellingPrice:    itemRequest.SellingPrice,
-			OriginalPrice:   itemRequest.OriginalPrice,
-			DiscountPercent: itemRequest.DiscountPercent,
-			FinalAmount:     int(finalAmount),
-		}
-
-		err = s.orderItemRepo.CreateCommand(ctx, orderItem, tx)
-		if err != nil {
-			log.Error("OrderService.CreateOrder Error when create order item: " + err.Error())
-			return nil, error_utils.ErrorCode.DB_DOWN
-		}
-
-		totalOriginalCost += int(itemRequest.OriginalPrice * float64(itemRequest.Quantity))
-		totalSalesRevenue += int(finalAmount)
+	// create order items
+	errCode := s.createOrderItems(ctx, orderRequest.Items, order.ID, tx)
+	if errCode != "" {
+		return nil, errCode
 	}
 
-	// Update order totals
-	order.TotalOriginalCost = totalOriginalCost
-	order.TotalSalesRevenue = totalSalesRevenue
-	err = s.orderRepo.UpdateCommand(ctx, order, tx)
-	if err != nil {
-		log.Error("OrderService.CreateOrder Error when update order totals: " + err.Error())
-		return nil, error_utils.ErrorCode.DB_DOWN
-	}
-
+	// calculate required materials and update inventory
 	user, err := s.userRepo.FindByIDQuery(ctx, userId, tx)
 	if err != nil {
 		log.Error("OrderService.CreateOrder Error when get user: " + err.Error())
 		return nil, error_utils.ErrorCode.DB_DOWN
 	}
-
-	// Deduct inventory for all required materials
-	for productID, requiredQty := range requiredMaterials {
-		inventory := inventoryMap[productID]
-		newQuantity := inventory.Quantity - requiredQty
-
-		uuid := uuid.New()
-		err = s.inventoryRepo.UpdateQuantityCommand(ctx, productID, -requiredQty, uuid.String(), tx)
-		if err != nil {
-			log.Error(fmt.Sprintf("OrderService.CreateOrder Error when update inventory for product ID %d: %s", productID, err.Error()))
-			return nil, error_utils.ErrorCode.DB_DOWN
-		}
-
-		inventoryHistory := &entity.InventoryHistory{
-			ProductID:     productID,
-			Quantity:      -requiredQty,
-			FinalQuantity: newQuantity,
-			ImporterName:  user.Username,
-			ImportedAt:    time.Now(),
-			Note:          "Xuất cho đơn hàng: " + order.Code,
-			ReferenceID:   &order.ID,
-		}
-
-		err = s.inventoryHistoryRepo.CreateCommand(ctx, inventoryHistory, tx)
-		if err != nil {
-			log.Error("OrderService.CreateOrder Error when create inventory history: " + err.Error())
-			return nil, error_utils.ErrorCode.DB_DOWN
-		}
-
+	errCode = s.calculateRequiredMaterialsAndUpdateInventory(ctx, orderRequest.Items, tx, user.Username, order.Code, order.ID, false)
+	if errCode != "" {
+		return nil, errCode
 	}
 
 	customer, err := s.customerRepo.GetOneByIDQuery(ctx, order.CustomerID, tx)
@@ -645,4 +675,90 @@ func (s *OrderService) GenerateInvoicePdf(ctx *gin.Context, code string) ([]byte
 	}
 
 	return pdf, ""
+}
+
+func (s *OrderService) UpdateOrderItems(ctx *gin.Context, orderId int, request model.UpdateOrderItemRequest, userId int) string {
+	if len(request.OrderItems) == 0 {
+		log.Error("OrderService.UpdateOrderItems Error: order items is empty for orderId: " + strconv.Itoa(orderId))
+		return error_utils.ErrorCode.BAD_REQUEST
+	}
+
+	tx, err := s.unitOfWork.Begin(ctx)
+	if err != nil {
+		log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	defer func() {
+		if rollbackErr := s.unitOfWork.Rollback(tx); rollbackErr != nil {
+			log.Error("OrderService.CreateOrder Error when rollback transaction: " + rollbackErr.Error())
+		}
+	}()
+
+	order, err := s.orderRepo.GetOneByIDQuery(ctx, orderId, tx)
+	if err != nil {
+		log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+	if order == nil {
+		return error_utils.ErrorCode.NOT_FOUND
+	}
+
+	// Step 1: Get existing order items from database
+	// Step 2: Add quantities back to inventory (reverse the order)
+	// Step 3: Bulk update order items with new data
+	existingOrderItems, err := s.orderItemRepo.GetAllByOrderIDQuery(ctx, orderId, tx)
+	if err != nil {
+		log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+	for _, item := range existingOrderItems {
+		requiredMaterials, err := s.calculateRequiredMaterialsForProduct(ctx, item.ProductID, item.Quantity, tx)
+		if err != nil {
+			log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+		for _, material := range requiredMaterials {
+			inventory, err := s.inventoryRepo.GetOneByProductIDQuery(ctx, material.ProductID, tx)
+			if err != nil {
+				log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+				return error_utils.ErrorCode.DB_DOWN
+			}
+			s.inventoryRepo.UpdateQuantityWithVersionCommand(ctx, inventory.ID, material.Quantity, inventory.Version, uuid.New().String(), tx)
+			s.inventoryHistoryRepo.CreateCommand(ctx, &entity.InventoryHistory{
+				ProductID: inventory.ProductID,
+				Quantity:  material.Quantity,
+				Note:      "Trước khi cập nhật đơn hàng " + order.Code,
+			}, tx)
+		}
+	}
+	for _, item := range existingOrderItems {
+		s.orderItemRepo.DeleteCommand(ctx, item.ID, tx)
+	}
+
+	// create order items
+	errCode := s.createOrderItems(ctx, request.OrderItems, order.ID, tx)
+	if errCode != "" {
+		return errCode
+	}
+
+	// calculate required materials and update inventory
+	user, err := s.userRepo.FindByIDQuery(ctx, userId, tx)
+	if err != nil {
+		log.Error("OrderService.UpdateOrderItems Error when get user: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+	errCode = s.calculateRequiredMaterialsAndUpdateInventory(ctx, request.OrderItems, tx, user.Username, order.Code, order.ID, true)
+	if errCode != "" {
+		return errCode
+	}
+
+	// Commit transaction
+	err = s.unitOfWork.Commit(tx)
+	if err != nil {
+		log.Error("OrderService.CreateOrder Error when commit transaction: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	return ""
 }

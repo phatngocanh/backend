@@ -117,6 +117,7 @@ func MapRoutes(router *gin.Engine,
 			orders.GET("/:orderCode", authMiddleware.VerifyAccessToken, orderHandler.GetOneOrder)
 			orders.PUT("/:orderId", authMiddleware.VerifyAccessToken, orderHandler.Update)
 			orders.GET("", authMiddleware.VerifyAccessToken, orderHandler.GetAll)
+			orders.PUT("/:orderId/items", authMiddleware.VerifyAccessToken, orderHandler.UpdateOrderItems)
 
 			// Order images endpoints
 			orders.POST("/:orderId/images/upload-url", authMiddleware.VerifyAccessToken, orderImageHandler.GenerateSignedUploadURL)
