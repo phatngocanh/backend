@@ -704,6 +704,12 @@ func (s *OrderService) UpdateOrderItems(ctx *gin.Context, orderId int, request m
 		return error_utils.ErrorCode.NOT_FOUND
 	}
 
+	user, err := s.userRepo.FindByIDQuery(ctx, userId, tx)
+	if err != nil {
+		log.Error("OrderService.UpdateOrderItems Error when get user: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
 	// Step 1: Get existing order items from database
 	// Step 2: Add quantities back to inventory (reverse the order)
 	// Step 3: Bulk update order items with new data
@@ -712,24 +718,47 @@ func (s *OrderService) UpdateOrderItems(ctx *gin.Context, orderId int, request m
 		log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
 		return error_utils.ErrorCode.DB_DOWN
 	}
+	// Consolidate required materials by product ID to avoid duplicate history entries
+	consolidatedMaterials := make(map[int]int) // productID -> total quantity
+
 	for _, item := range existingOrderItems {
 		requiredMaterials, err := s.calculateRequiredMaterialsForProduct(ctx, item.ProductID, item.Quantity, tx)
 		if err != nil {
 			log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
 			return error_utils.ErrorCode.DB_DOWN
 		}
+
+		// Aggregate quantities for same products
 		for _, material := range requiredMaterials {
-			inventory, err := s.inventoryRepo.GetOneByProductIDQuery(ctx, material.ProductID, tx)
-			if err != nil {
-				log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
-				return error_utils.ErrorCode.DB_DOWN
-			}
-			s.inventoryRepo.UpdateQuantityWithVersionCommand(ctx, inventory.ID, material.Quantity, inventory.Version, uuid.New().String(), tx)
-			s.inventoryHistoryRepo.CreateCommand(ctx, &entity.InventoryHistory{
-				ProductID: inventory.ProductID,
-				Quantity:  material.Quantity,
-				Note:      "Trước khi cập nhật đơn hàng " + order.Code,
-			}, tx)
+			consolidatedMaterials[material.ProductID] += material.Quantity
+		}
+	}
+
+	// Update inventory and create history entries for consolidated materials
+	for productID, totalQuantity := range consolidatedMaterials {
+		inventory, err := s.inventoryRepo.GetOneByProductIDQuery(ctx, productID, tx)
+		if err != nil {
+			log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+
+		err = s.inventoryRepo.UpdateQuantityWithVersionCommand(ctx, inventory.ID, totalQuantity, inventory.Version, uuid.New().String(), tx)
+		if err != nil {
+			log.Error("OrderService.UpdateOrderItems Error updating inventory: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+
+		err = s.inventoryHistoryRepo.CreateCommand(ctx, &entity.InventoryHistory{
+			ProductID:     inventory.ProductID,
+			Quantity:      totalQuantity,
+			ImporterName:  user.Username,
+			ImportedAt:    time.Now(),
+			FinalQuantity: inventory.Quantity + totalQuantity,
+			Note:          "Nhập lại trước khi cập nhật đơn hàng: " + order.Code,
+		}, tx)
+		if err != nil {
+			log.Error("OrderService.UpdateOrderItems Error creating inventory history: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
 		}
 	}
 	for _, item := range existingOrderItems {
@@ -743,11 +772,6 @@ func (s *OrderService) UpdateOrderItems(ctx *gin.Context, orderId int, request m
 	}
 
 	// calculate required materials and update inventory
-	user, err := s.userRepo.FindByIDQuery(ctx, userId, tx)
-	if err != nil {
-		log.Error("OrderService.UpdateOrderItems Error when get user: " + err.Error())
-		return error_utils.ErrorCode.DB_DOWN
-	}
 	errCode = s.calculateRequiredMaterialsAndUpdateInventory(ctx, request.OrderItems, tx, user.Username, order.Code, order.ID, true)
 	if errCode != "" {
 		return errCode

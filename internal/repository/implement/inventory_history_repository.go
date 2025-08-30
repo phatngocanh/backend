@@ -22,7 +22,7 @@ func NewInventoryHistoryRepository(db database.Db) repository.InventoryHistoryRe
 
 func (repo *InventoryHistoryRepository) GetAllByProductIDQuery(ctx context.Context, productID int, tx *sqlx.Tx) ([]entity.InventoryHistory, error) {
 	var inventoryHistories []entity.InventoryHistory
-	query := "SELECT * FROM inventory_histories WHERE product_id = ? ORDER BY imported_at DESC"
+	query := "SELECT * FROM inventory_histories WHERE product_id = ? ORDER BY id DESC"
 	var err error
 
 	if tx != nil {
