@@ -62,15 +62,12 @@ func (repo *ProductRepository) GetAllWithPaginationQuery(ctx context.Context, ca
 	if searchTerm != "" {
 		searchTerm = strings.TrimSpace(searchTerm)
 		if searchTerm != "" {
-			// Split search term into words and create LIKE condition for each word
+			// Split search term into words
 			words := strings.Fields(searchTerm)
-			var likeConditions []string
 			for _, word := range words {
-				likeConditions = append(likeConditions, "p.name LIKE ? OR p.code LIKE ?")
+				// Each word must be present in either name or code
+				conditions = append(conditions, "(p.name LIKE ? OR p.code LIKE ?)")
 				args = append(args, "%"+word+"%", "%"+word+"%")
-			}
-			if len(likeConditions) > 0 {
-				conditions = append(conditions, "("+strings.Join(likeConditions, " AND ")+")")
 			}
 		}
 	}
