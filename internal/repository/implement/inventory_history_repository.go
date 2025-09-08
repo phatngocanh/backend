@@ -105,7 +105,7 @@ func (repo *InventoryHistoryRepository) GetAllWithFiltersQuery(ctx context.Conte
 		}
 	}
 
-	query += " ORDER BY imported_at DESC"
+	query += " ORDER BY id DESC"
 
 	if tx != nil {
 		err = tx.SelectContext(ctx, &inventoryHistories, query, args...)
