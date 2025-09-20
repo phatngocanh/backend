@@ -85,6 +85,13 @@ func ErrorCodeToHttpResponse(errCode string, field string) (statusCode int, http
 			Field:   field,
 			Code:    ErrorCode.UNAUTHORIZED,
 		})
+	case ErrorCode.EXTERNAL_SERVICE_ERROR:
+		statusCode = http.StatusInternalServerError
+		httpErrResponse = httpcommon.NewErrorResponse(httpcommon.Error{
+			Message: "An unexpected error from external service occurred. Please try again later or contact support if the problem persists",
+			Field:   field,
+			Code:    ErrorCode.EXTERNAL_SERVICE_ERROR,
+		})
 	default:
 		statusCode = http.StatusInternalServerError
 		httpErrResponse = httpcommon.NewErrorResponse(httpcommon.Error{

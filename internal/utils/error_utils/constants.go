@@ -66,6 +66,9 @@ type errorCode struct {
 
 	// generic
 	NOT_FOUND string
+
+	// external service related
+	EXTERNAL_SERVICE_ERROR string
 }
 
 var ErrorCode = errorCode{
@@ -81,4 +84,5 @@ var ErrorCode = errorCode{
 	INVENTORY_QUANTITY_NEGATIVE: "INVENTORY_QUANTITY_NEGATIVE",
 	INVENTORY_QUANTITY_EXCEEDED: "INVENTORY_QUANTITY_EXCEEDED",
 	DUPLICATE_ORDER_ITEMS:       "DUPLICATE_ORDER_ITEMS",
+	EXTERNAL_SERVICE_ERROR:      "EXTERNAL_SERVICE_ERROR",
 }

@@ -228,3 +228,15 @@ func (repo *OrderRepository) GetOneByCodeQuery(ctx context.Context, code string,
 
 	return &order, nil
 }
+
+func (repo *OrderRepository) DeleteCommand(ctx context.Context, id int, tx *sqlx.Tx) error {
+	deleteQuery := "DELETE FROM orders WHERE id = ?"
+	var err error
+
+	if tx != nil {
+		_, err = tx.ExecContext(ctx, deleteQuery, id)
+	} else {
+		_, err = repo.db.ExecContext(ctx, deleteQuery, id)
+	}
+	return err
+}

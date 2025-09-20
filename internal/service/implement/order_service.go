@@ -734,6 +734,13 @@ func (s *OrderService) UpdateOrderItems(ctx *gin.Context, orderId int, request m
 		}
 	}
 
+	// lock inventories
+	productIDs := make([]int, 0, len(consolidatedMaterials))
+	for productID := range consolidatedMaterials {
+		productIDs = append(productIDs, productID)
+	}
+	s.inventoryRepo.SelectManyForUpdate(ctx, productIDs, tx)
+
 	// Update inventory and create history entries for consolidated materials
 	for productID, totalQuantity := range consolidatedMaterials {
 		inventory, err := s.inventoryRepo.GetOneByProductIDQuery(ctx, productID, tx)
@@ -761,8 +768,10 @@ func (s *OrderService) UpdateOrderItems(ctx *gin.Context, orderId int, request m
 			return error_utils.ErrorCode.DB_DOWN
 		}
 	}
-	for _, item := range existingOrderItems {
-		s.orderItemRepo.DeleteCommand(ctx, item.ID, tx)
+	err = s.orderItemRepo.DeleteByOrderIDCommand(ctx, orderId, tx)
+	if err != nil {
+		log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
 	}
 
 	// create order items
@@ -781,6 +790,121 @@ func (s *OrderService) UpdateOrderItems(ctx *gin.Context, orderId int, request m
 	err = s.unitOfWork.Commit(tx)
 	if err != nil {
 		log.Error("OrderService.CreateOrder Error when commit transaction: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	return ""
+}
+
+func (s *OrderService) DeleteOrder(ctx *gin.Context, orderId int, userId int) string {
+	tx, err := s.unitOfWork.Begin(ctx)
+	if err != nil {
+		log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	defer func() {
+		if rollbackErr := s.unitOfWork.Rollback(tx); rollbackErr != nil {
+			log.Error("OrderService.DeleteOrder Error when rollback transaction: " + rollbackErr.Error())
+		}
+	}()
+
+	order, err := s.orderRepo.GetOneByIDQuery(ctx, orderId, nil)
+	if err != nil {
+		log.Error("OrderService.DeleteOrder Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+	if order == nil {
+		return error_utils.ErrorCode.NOT_FOUND
+	}
+
+	existingOrderItems, err := s.orderItemRepo.GetAllByOrderIDQuery(ctx, orderId, tx)
+	if err != nil {
+		log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+	// Consolidate required materials by product ID to avoid duplicate history entries
+	consolidatedMaterials := make(map[int]int) // productID -> total quantity
+
+	for _, item := range existingOrderItems {
+		requiredMaterials, err := s.calculateRequiredMaterialsForProduct(ctx, item.ProductID, item.Quantity, tx)
+		if err != nil {
+			log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+
+		// Aggregate quantities for same products
+		for _, material := range requiredMaterials {
+			consolidatedMaterials[material.ProductID] += material.Quantity
+		}
+	}
+
+	user, err := s.userRepo.FindByIDQuery(ctx, userId, tx)
+	if err != nil {
+		log.Error("OrderService.DeleteOrder Error when get user: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	// lock inventories
+	productIDs := make([]int, 0, len(consolidatedMaterials))
+	for productID := range consolidatedMaterials {
+		productIDs = append(productIDs, productID)
+	}
+	s.inventoryRepo.SelectManyForUpdate(ctx, productIDs, tx)
+
+	// Update inventory and create history entries for consolidated materials
+	for productID, totalQuantity := range consolidatedMaterials {
+		inventory, err := s.inventoryRepo.GetOneByProductIDQuery(ctx, productID, tx)
+		if err != nil {
+			log.Error("OrderService.UpdateOrderItems Error: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+
+		err = s.inventoryRepo.UpdateQuantityWithVersionCommand(ctx, inventory.ID, totalQuantity, inventory.Version, uuid.New().String(), tx)
+		if err != nil {
+			log.Error("OrderService.UpdateOrderItems Error updating inventory: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+
+		err = s.inventoryHistoryRepo.CreateCommand(ctx, &entity.InventoryHistory{
+			ProductID:     inventory.ProductID,
+			Quantity:      totalQuantity,
+			ImporterName:  user.Username,
+			ImportedAt:    time.Now(),
+			FinalQuantity: inventory.Quantity + totalQuantity,
+			Note:          "Nhập lại cho đơn hàng xoá: " + order.Code,
+		}, tx)
+		if err != nil {
+			log.Error("OrderService.UpdateOrderItems Error creating inventory history: " + err.Error())
+			return error_utils.ErrorCode.DB_DOWN
+		}
+	}
+
+	orderImages, err := s.orderImageRepo.GetAllByOrderIDQuery(ctx, orderId, tx)
+	if err != nil {
+		log.Error("OrderService.DeleteOrder Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	for _, orderImage := range orderImages {
+		err := s.s3Service.DeleteImage(ctx, orderImage.ImageKey)
+		if err != nil {
+			log.Error("OrderService.DeleteOrder Error deleting image from S3: " + err.Error())
+			return error_utils.ErrorCode.EXTERNAL_SERVICE_ERROR
+		}
+	}
+
+	s.orderItemRepo.DeleteByOrderIDCommand(ctx, orderId, tx)
+
+	err = s.orderRepo.DeleteCommand(ctx, orderId, tx)
+	if err != nil {
+		log.Error("OrderService.DeleteOrder Error: " + err.Error())
+		return error_utils.ErrorCode.DB_DOWN
+	}
+
+	err = s.unitOfWork.Commit(tx)
+	if err != nil {
+		log.Error("OrderService.DeleteOrder Error when commit transaction: " + err.Error())
 		return error_utils.ErrorCode.DB_DOWN
 	}
 
